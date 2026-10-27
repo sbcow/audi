@@ -6,12 +6,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch, Rectangle
 from matplotlib.lines import Line2D
 from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
-from scipy.integrate import solve_ivp
 import copy
 import matplotlib
-from collections import Counter
-import trimesh
-
 
 def plot_taylor_model_1d(
     tm: taylor_model,
