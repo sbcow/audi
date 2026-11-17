@@ -19,5 +19,5 @@ Taylor models bounding
 .. doxygenfunction:: audi::shift_indices
 .. doxygenfunction:: audi::get_cycled_2d_array_vec
 .. doxygenfunction:: audi::get_titi_base_lambda_generalbox
-.. doxygenfunction:: audi::get_titi_bernstein_patch_ndim_generalbox(const std::vector<T> &coeffs, const std::vector<std::vector<int>> &exps, const var_map_i &domain)
+.. doxygenfunction:: audi::get_titi_bernstein_patch_ndim_generalbox(const std::vector<T> &coeffs, const std::vector<std::vector<int>> &exps, const map_i &domain)
 

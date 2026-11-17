@@ -44,6 +44,7 @@ using int_d = boost::numeric::interval<
                 boost::numeric::interval_lib::checking_no_nan<double>>>;
 using var_map_d = std::unordered_map<std::string, double>;
 using var_map_i = std::unordered_map<std::string, int_d>;
+using map_i = std::map<std::string, int_d>;
 
 namespace audi
 {
@@ -491,7 +492,7 @@ std::vector<std::vector<double>> get_lower_pascal_matrix(const std::vector<int> 
  *
  * @return unordered map from dimension index (0-based) to `(var_name, interval)`
  */
-std::unordered_map<int, std::pair<std::string, int_d>> build_dim_to_var_map(const var_map_i &domain)
+std::unordered_map<int, std::pair<std::string, int_d>> build_dim_to_var_map(const map_i &domain)
 {
     std::unordered_map<int, std::pair<std::string, int_d>> dim_map;
     int dim = 0;
@@ -529,7 +530,7 @@ std::unordered_map<int, std::pair<std::string, int_d>> build_dim_to_var_map(cons
  * @throws std::out_of_range if `dim` is invalid
  * @throws std::runtime_error if `dim` is not found in the domain map
  */
-std::vector<std::vector<double>> get_q_matrix(const std::vector<int> &max_degrees, const var_map_i &domain, int dim)
+std::vector<std::vector<double>> get_q_matrix(const std::vector<int> &max_degrees, const map_i &domain, int dim)
 {
     if (dim < 0 || dim >= static_cast<int>(max_degrees.size())) throw std::out_of_range("Dimension out of range");
 
@@ -659,7 +660,7 @@ std::vector<std::vector<double>> get_cycled_2d_array_vec(const std::vector<std::
  */
 std::vector<std::vector<double>> get_titi_base_lambda_generalbox(const std::vector<double> &coeffs,
                                                                  const std::vector<std::vector<int>> &exps,
-                                                                 const var_map_i &domain)
+                                                                 const map_i &domain)
 {
     unsigned int ndim = get_ndim(coeffs, exps);
 
@@ -704,7 +705,7 @@ std::vector<std::vector<double>> get_titi_base_lambda_generalbox(const std::vect
 /**
  * Computes the Bernstein patch (control points) of a multivariate polynomial
  * defined on a general hyper-rectangular domain. Uses audi::get_titi_base_lambda_generalbox(const std::vector<double>
- * &coeffs, const std::vector<std::vector<int>> &exps, const var_map_i &domain) followed by repeated multiplication with
+ * &coeffs, const std::vector<std::vector<int>> &exps, const map_i &domain) followed by repeated multiplication with
  * lower Pascal matrices and cycling of dimensions.
  *
  * @tparam T numeric type of coefficients
@@ -719,7 +720,7 @@ std::vector<std::vector<double>> get_titi_base_lambda_generalbox(const std::vect
 template <typename T>
 std::vector<std::vector<T>> get_titi_bernstein_patch_ndim_generalbox(const std::vector<T> &coeffs,
                                                                      const std::vector<std::vector<int>> &exps,
-                                                                     const var_map_i &domain)
+                                                                     const map_i &domain)
 {
     // Determine number of dimensions
     unsigned int ndim = get_ndim(coeffs, exps);

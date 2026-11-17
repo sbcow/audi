@@ -33,17 +33,28 @@
 #include <ranges>
 #include <unordered_map>
 #include <unordered_set>
+#include <map>
 
 #include <audi/back_compatibility.hpp>
 #include <audi/detail/overloads.hpp>            //for audi::abs
 #include <audi/detail/overloads_vectorized.hpp> //for audi::abs
 #include <audi/gdual.hpp>
+#include <audi/gdual_utilities.hpp>
 
 #include <audi/taylor_model_bounding.hpp>
 #include <audi/taylor_model_utilities.hpp>
 
+using int_d = boost::numeric::interval<
+    double, boost::numeric::interval_lib::policies<
+                boost::numeric::interval_lib::save_state<boost::numeric::interval_lib::rounded_transc_std<double>>,
+                boost::numeric::interval_lib::checking_no_nan<double>>>;
+using var_map_d = std::unordered_map<std::string, double>;
+using var_map_i = std::unordered_map<std::string, int_d>;
+using map_i = std::map<std::string, int_d>;
+
 /// Root namespace for AuDi symbols
-namespace audi {
+namespace audi
+{
 
 /// Taylor model class.
 /**
@@ -56,7 +67,8 @@ namespace audi {
  * Furthermore it even offers a way to obtain bounds for the error in practice based on bounding the \f$(n+1)\f$st
  * derivative a method that has sometimes been employed in interval calculations.
  *
- * As a result, you get \f$ \forall \vec{x} \in [\vec{a}, \vec{b}]\f$, a given order  \f$n\f$, and an expansion point \f$\vec{x_o} \f$:
+ * As a result, you get \f$ \forall \vec{x} \in [\vec{a}, \vec{b}]\f$, a given order  \f$n\f$, and an expansion point
+ * \f$\vec{x_o} \f$:
  *
  * \f$ f(\vec{x}) \in P_{\alpha, f}(\vec{x} - \vec{x_0}) + I_{\alpha, f} \f$
  *
@@ -70,12 +82,11 @@ namespace audi {
  * boost::numeric::interval<double> rem(0.0, 0.0);
  * std::unordered_map<std::string, double> exp = {{"x", 0.0}, {"y", 0.0}};
  * double domain_size = 0.2;
- * std::unordered_map<std::string, boost::numeric::interval<double>> dom = {{"x", boost::numeric::interval<double>(exp.find("x")->second - domain_size, exp.find("x")->second + domain_size)},
- *                  {"y", boost::numeric::interval<double>(exp.find("y")->second - domain_size, exp.find("y")->second + domain_size)}};
- * audi::gdual<double> x(exp.find("x")->second, "x", order);
- * audi::gdual<double> y(exp.find("y")->second, "y", order);
- * audi::gdual<double> f_xy = x * y
- * audi::taylor_model tm_xy(f_xy, rem, exp, dom);
+ * std::unordered_map<std::string, boost::numeric::interval<double>> dom = {{"x",
+ * boost::numeric::interval<double>(exp.find("x")->second - domain_size, exp.find("x")->second + domain_size)},
+ *                  {"y", boost::numeric::interval<double>(exp.find("y")->second - domain_size, exp.find("y")->second +
+ * domain_size)}}; audi::gdual<double> x(exp.find("x")->second, "x", order); audi::gdual<double>
+ * y(exp.find("y")->second, "y", order); audi::gdual<double> f_xy = x * y audi::taylor_model tm_xy(f_xy, rem, exp, dom);
  * @endcode
  *
  * TODO: multiply() needs to be templated as well, but raises error with ambiguity.
@@ -83,9 +94,10 @@ namespace audi {
  * TODO: operator+ etc. need to become taylor_model_if_enabled (analogous to gdual_if_enabled) to specify exactly what
  * types the operators can accept
  */
-class taylor_model {
+class taylor_model
+{
 
-  private:
+private:
     // The Taylor polynomial
     audi::gdual<double> m_tpol;
     // The order of the Taylor polynomial
@@ -99,7 +111,8 @@ class taylor_model {
     // The domain
     var_map_i m_domain;
 
-    void check_input_validity() {
+    void check_input_validity()
+    {
         // For domain
         auto domain_keys = m_domain | std::views::keys;
         std::unordered_set<std::string> domain_set(domain_keys.begin(), domain_keys.end());
@@ -130,7 +143,7 @@ class taylor_model {
         }
     }
 
-  public:
+public:
     ////////////////
     /// Constructors
     ////////////////
@@ -148,7 +161,9 @@ class taylor_model {
     ~taylor_model() {}
 
     // Standard complete construction
-    explicit taylor_model(const audi::gdual<double> &tpol, const int_d &rem_bound, const var_map_d &exp_point, const var_map_i &domain) {
+    explicit taylor_model(const audi::gdual<double> &tpol, const int_d &rem_bound, const var_map_d &exp_point,
+                          const var_map_i &domain)
+    {
 
         m_tpol = tpol;
         m_order = tpol.get_order();
@@ -161,7 +176,8 @@ class taylor_model {
     }
 
     // Construction of Taylor model representing a constant
-    taylor_model(double constant) {
+    taylor_model(double constant)
+    {
         m_tpol = audi::gdual<double>(constant);
         m_order = 0;
         m_ndim = 0;
@@ -172,7 +188,8 @@ class taylor_model {
 
     // Specific member function for a taylor model representing the constant 1.0
     // Identical to taylor_model(1.0)
-    static taylor_model identity() {
+    static taylor_model identity()
+    {
         taylor_model tm;
         tm.m_tpol = audi::gdual<double>(1.0);
         tm.m_order = 0u;
@@ -185,7 +202,8 @@ class taylor_model {
 
     // Specific member function for a taylor model representing the constant 1.0 with custom remainder bound, and
     // variables. Identical to taylor_model(1.0).
-    static taylor_model identity(int_d rem, var_map_d exp, var_map_i domain) {
+    static taylor_model identity(int_d rem, var_map_d exp, var_map_i domain)
+    {
         taylor_model tm;
         tm.m_tpol = audi::gdual<double>(1.0);
         tm.m_order = 0u;
@@ -200,42 +218,68 @@ class taylor_model {
     /// Getters
     ///////////
 
-    const audi::gdual<double> &get_tpol() const { return m_tpol; }
+    const audi::gdual<double> &get_tpol() const
+    {
+        return m_tpol;
+    }
 
-    const int_d &get_rem() const { return m_rem; }
+    const int_d &get_rem() const
+    {
+        return m_rem;
+    }
 
-    const var_map_d &get_exp() const { return m_exp; }
+    const var_map_d &get_exp() const
+    {
+        return m_exp;
+    }
 
-    const var_map_i &get_dom() const { return m_domain; }
+    const var_map_i &get_dom() const
+    {
+        return m_domain;
+    }
 
-    const unsigned int &get_order() const { return m_order; }
+    const unsigned int &get_order() const
+    {
+        return m_order;
+    }
 
-    const unsigned int &get_ndim() const { return m_ndim; }
+    const unsigned int &get_ndim() const
+    {
+        return m_ndim;
+    }
 
     ///////////
     /// Setters
     ///////////
 
-    void set_tpol(const audi::gdual<double> &tpol) {
+    void set_tpol(const audi::gdual<double> &tpol)
+    {
         m_tpol = tpol;
         m_order = tpol.get_order();
         m_ndim = static_cast<unsigned int>(tpol.get_symbol_set_size());
         check_input_validity();
     }
 
-    void set_rem(const int_d &rem_bound) { m_rem = rem_bound; }
+    void set_rem(const int_d &rem_bound)
+    {
+        m_rem = rem_bound;
+    }
 
-    void set_exp(const var_map_d &exp_point) {
+    void set_exp(const var_map_d &exp_point)
+    {
         m_exp = exp_point;
         check_input_validity();
     }
 
-    void set_dom(const var_map_i &domain) {
+    void set_dom(const var_map_i &domain)
+    {
         m_domain = domain;
         check_input_validity();
     }
 
-    void extend_symbol_set(const std::vector<std::string> &sym_vars, const var_map_d &exp_point, const var_map_i &domain) {
+    void extend_symbol_set(const std::vector<std::string> &sym_vars, const var_map_d &exp_point,
+                           const var_map_i &domain)
+    {
         std::vector<std::string> d_sym_vars;
         d_sym_vars.reserve(sym_vars.size());
 
@@ -266,27 +310,7 @@ class taylor_model {
     /// Miscellaneous
     /////////////////
 
-  private:
-    /// Increase the order of a gdual polynomial
-    /**
-     * Constructs a new gdual with the specified higher order and substitutes
-     * the given polynomial into it. This effectively increases the truncation
-     * order of the input gdual.
-     *
-     * @tparam T the coefficient type of the gdual
-     * @param poly the input gdual polynomial
-     * @param new_order the new truncation order to assign
-     *
-     * @return a gdual polynomial with the specified higher order
-     */
-    template <typename T> static audi::gdual<T> get_increased_order(const audi::gdual<T> &poly, unsigned int new_order) {
-        // Create a dummy polynomial with a higher order
-        audi::gdual<T> temp(0.0, "temp", new_order);
-
-        // Substitute poly into temp
-        return temp.subs("dtemp", poly);
-    }
-
+private:
     /// Flatten a nested vector
     /**
      * Converts a vector of vectors into a single vector by concatenating
@@ -297,14 +321,16 @@ class taylor_model {
      *
      * @return a flat vector containing all elements of the inner vectors
      */
-    template <typename T> static std::vector<T> flatten(const std::vector<std::vector<T>> &orig) {
+    template <typename T>
+    static std::vector<T> flatten(const std::vector<std::vector<T>> &orig)
+    {
         std::vector<T> ret;
         for (const auto &v : orig)
             ret.insert(ret.end(), v.begin(), v.end());
         return ret;
     }
 
-  public:
+public:
     /// Compute the bounds of the polynomial over the stored domain
     /**
      * Evaluates the current gdual polynomial over its associated domain
@@ -312,7 +338,10 @@ class taylor_model {
      *
      * @return an int_d interval representing the lower and upper bounds
      */
-    int_d get_bounds() const { return get_bounds(m_tpol, m_exp, m_domain); }
+    int_d get_bounds() const
+    {
+        return get_bounds(m_tpol, m_exp, m_domain);
+    }
 
     /// Compute the bounds of a gdual polynomial over a given domain
     /**
@@ -327,7 +356,9 @@ class taylor_model {
      *
      * @return an int_d interval representing the minimum and maximum polynomial values
      */
-    template <typename T> static int_d get_bounds(const audi::gdual<T> &tpol, const var_map_d &exp_points, const var_map_i &domain) {
+    template <typename T>
+    static int_d get_bounds(const audi::gdual<T> &tpol, const var_map_d &exp_points, const var_map_i &domain)
+    {
         // Build shifted domain relative to expansion points
         var_map_i domain_shifted;
 
@@ -345,8 +376,12 @@ class taylor_model {
                 domain_shifted[var_name] = int_d(a_shifted, b_shifted);
             }
 
+            // Sort domain_shifted to lexicographic, to correspond to obake/gdual internal sorting
+            map_i domain_shifted_sorted = {domain_shifted.begin(), domain_shifted.end()};
+
             // Compute Bernstein patch using generalbox (takes var_map_i directly)
-            std::vector<std::vector<T>> bern_patch = audi::get_titi_bernstein_patch_ndim_generalbox(coeffs, exps, domain_shifted);
+            std::vector<std::vector<T>> bern_patch
+                = audi::get_titi_bernstein_patch_ndim_generalbox(coeffs, exps, domain_shifted_sorted);
 
             flat = flatten(bern_patch); // flatten the nested vector
         } else if (ndim == 0) {
@@ -381,7 +416,9 @@ class taylor_model {
      *
      * @return a new unordered_map containing the merged key–value pairs
      */
-    template <typename K, typename V> static std::unordered_map<K, V> get_common_map(const std::unordered_map<K, V> &a, const std::unordered_map<K, V> &b) {
+    template <typename K, typename V>
+    static std::unordered_map<K, V> get_common_map(const std::unordered_map<K, V> &a, const std::unordered_map<K, V> &b)
+    {
         std::unordered_set<K> all_keys;
 
         // Insert keys from both maps using views::keys
@@ -428,7 +465,9 @@ class taylor_model {
      * @return a new unordered_map containing only the key–value pairs from `a`
      *         whose keys are listed in `symbol_set`
      */
-    template <typename K, typename V> static std::unordered_map<K, V> trim_map(const std::vector<K> &symbol_set, const std::unordered_map<K, V> &a) {
+    template <typename K, typename V>
+    static std::unordered_map<K, V> trim_map(const std::vector<K> &symbol_set, const std::unordered_map<K, V> &a)
+    {
         std::unordered_map<K, V> result;
         result.reserve(symbol_set.size()); // optimization
 
@@ -465,8 +504,9 @@ class taylor_model {
      */
 
     // Add two Taylor models
-  private:
-    static taylor_model add(const taylor_model &d1, const taylor_model &d2) {
+private:
+    static taylor_model add(const taylor_model &d1, const taylor_model &d2)
+    {
 
         // Get union of domains
         var_map_d common_exp = get_common_map(d1.m_exp, d2.m_exp);
@@ -478,22 +518,30 @@ class taylor_model {
     }
 
     // Add value (double, int, etc.) to Taylor model
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model add(const T &d1, const taylor_model &d2) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model add(const T &d1, const taylor_model &d2)
+    {
         return taylor_model(d1 + d2.m_tpol, d2.m_rem, d2.m_exp, d2.m_domain);
     }
 
     // Add Taylor model to value (double, int, etc.)
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model add(const taylor_model &d1, const T &d2) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model add(const taylor_model &d1, const T &d2)
+    {
         return taylor_model(d1.m_tpol + d2, d1.m_rem, d1.m_exp, d1.m_domain);
     }
 
     // Add interval to Taylor model
-    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model add(const boost::numeric::interval<T, Policies> &d1, const taylor_model &d2) {
+    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model add(const boost::numeric::interval<T, Policies> &d1, const taylor_model &d2)
+    {
         return taylor_model(d2.m_tpol, d1 + d2.m_rem, d2.m_exp, d2.m_domain);
     }
 
     // Add Taylor model to interval
-    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model add(const taylor_model &d1, const boost::numeric::interval<T, Policies> &d2) {
+    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model add(const taylor_model &d1, const boost::numeric::interval<T, Policies> &d2)
+    {
         return taylor_model(d1.m_tpol, d1.m_rem + d2, d1.m_exp, d1.m_domain);
     }
 
@@ -517,7 +565,8 @@ class taylor_model {
      */
 
     // Subtract Taylor model from another Taylor model
-    static taylor_model sub(const taylor_model &d1, const taylor_model &d2) {
+    static taylor_model sub(const taylor_model &d1, const taylor_model &d2)
+    {
 
         // Get union of domains
         var_map_d common_exp = get_common_map(d1.m_exp, d2.m_exp);
@@ -529,22 +578,30 @@ class taylor_model {
     }
 
     // Subtract Taylor model from value (double, int, etc.)
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model sub(const T &d1, const taylor_model &d2) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model sub(const T &d1, const taylor_model &d2)
+    {
         return taylor_model(d1 - d2.m_tpol, d2.m_rem, d2.m_exp, d2.m_domain);
     }
 
     // Subtract value (double, int, etc.) from Taylor model
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model sub(const taylor_model &d1, const T &d2) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model sub(const taylor_model &d1, const T &d2)
+    {
         return taylor_model(d1.m_tpol - d2, d1.m_rem, d1.m_exp, d1.m_domain);
     }
 
     // Subtract Taylor model from interval
-    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model sub(const boost::numeric::interval<T, Policies> &d1, const taylor_model &d2) {
+    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model sub(const boost::numeric::interval<T, Policies> &d1, const taylor_model &d2)
+    {
         return taylor_model(d2.m_tpol, d1 - d2.m_rem, d2.m_exp, d2.m_domain);
     }
 
     // Subtract interval from Taylor model
-    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model sub(const taylor_model &d1, const boost::numeric::interval<T, Policies> &d2) {
+    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model sub(const taylor_model &d1, const boost::numeric::interval<T, Policies> &d2)
+    {
         return taylor_model(d1.m_tpol, d1.m_rem - d2, d1.m_exp, d1.m_domain);
     }
 
@@ -575,9 +632,11 @@ class taylor_model {
      */
 
     // Multiply two Taylor models
-    static taylor_model multiply(const taylor_model &d1, const taylor_model &d2) {
+    static taylor_model multiply(const taylor_model &d1, const taylor_model &d2)
+    {
 
-        if (d1.get_tpol() == audi::gdual<double>(0.0, "irrelevant", 0) || d2.get_tpol() == audi::gdual<double>(0.0, "irrelevant", 0)) {
+        if (d1.get_tpol() == audi::gdual<double>(0.0, "irrelevant", 0)
+            || d2.get_tpol() == audi::gdual<double>(0.0, "irrelevant", 0)) {
             return taylor_model(0.0);
         }
 
@@ -623,24 +682,30 @@ class taylor_model {
             pol_e_bounds = get_bounds(pol_e, exp_point_e, domain_e);
         }
 
-        int_d interval_of_product = pol_e_bounds + d1.get_bounds() * d2.m_rem + d1.m_rem * d2.get_bounds() + d1.m_rem * d2.m_rem;
+        int_d interval_of_product
+            = pol_e_bounds + d1.get_bounds() * d2.m_rem + d1.m_rem * d2.get_bounds() + d1.m_rem * d2.m_rem;
 
         return taylor_model(agreeable_pol, interval_of_product, new_exp, new_domain);
     }
 
     // Multiply value (double, int, etc.) with Taylor model
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model multiply(const T &d1, const taylor_model &d2) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model multiply(const T &d1, const taylor_model &d2)
+    {
         return taylor_model(d1 * d2.m_tpol, int_d(d1, d1) * d2.m_rem, d2.m_exp, d2.m_domain);
     }
 
     // Multiply Taylor model with value (double, int, etc.)
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model multiply(const taylor_model &d1, const T &d2) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model multiply(const taylor_model &d1, const T &d2)
+    {
         return taylor_model(d1.m_tpol * d2, d1.m_rem * int_d(d2, d2), d1.m_exp, d1.m_domain);
     }
 
     // Multiply interval with Taylor model
     template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-    static taylor_model multiply(const boost::numeric::interval<T, Policies> &d1, const taylor_model &d2) {
+    static taylor_model multiply(const boost::numeric::interval<T, Policies> &d1, const taylor_model &d2)
+    {
         audi::gdual<T> gd_one(1.0);
         const taylor_model tm_one(gd_one, d1, d2.m_exp, d2.m_domain);
         return tm_one * d2;
@@ -648,7 +713,8 @@ class taylor_model {
 
     // Multiply Taylor model with interval
     template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-    static taylor_model multiply(const taylor_model &d1, const boost::numeric::interval<T, Policies> &d2) {
+    static taylor_model multiply(const taylor_model &d1, const boost::numeric::interval<T, Policies> &d2)
+    {
         audi::gdual<T> gd_one(1.0, "x", 0);
         const taylor_model tm_one(gd_one, d2, d1.m_exp, d1.m_domain);
         return d1 * tm_one;
@@ -683,10 +749,15 @@ class taylor_model {
      */
 
     // Division between two Taylor models
-    static taylor_model div(const taylor_model &d1, const taylor_model &d2) { return d1 * (1 / d2); }
+    static taylor_model div(const taylor_model &d1, const taylor_model &d2)
+    {
+        return d1 * (1 / d2);
+    }
 
     // Division of value (double, int, etc.) by Taylor model
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model div(const T &d1, const taylor_model &d2) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model div(const T &d1, const taylor_model &d2)
+    {
         if (boost::numeric::zero_in(d2.get_bounds() + d2.get_rem())) {
             throw std::runtime_error("The range of the function includes 0, and "
                                      "therefore is ill-defined when performing a division (cannot divide by 0).");
@@ -697,31 +768,41 @@ class taylor_model {
         int_d f_bar_remainder = d2.get_rem();
         int_d f_bar_remainder_bounds = f_bar_bounds + f_bar_remainder;
         unsigned int k = d2.get_tpol().get_order();
-        int_d total_rem_bound = std::pow(-1, k + 1) * boost::numeric::pow(f_bar_remainder_bounds, static_cast<int>(k + 1)) / std::pow(const_term, static_cast<int>(k + 2)) *
-                                (int_d(1.0, 1.0) / boost::numeric::pow(int_d(1.0, 1.0) + f_bar_remainder_bounds / const_term * int_d(0.0, 1.0), static_cast<int>(k + 2)));
+        int_d total_rem_bound
+            = std::pow(-1, k + 1) * boost::numeric::pow(f_bar_remainder_bounds, static_cast<int>(k + 1))
+              / std::pow(const_term, static_cast<int>(k + 2))
+              * (int_d(1.0, 1.0)
+                 / boost::numeric::pow(int_d(1.0, 1.0) + f_bar_remainder_bounds / const_term * int_d(0.0, 1.0),
+                                       static_cast<int>(k + 2)));
         return taylor_model(d1 / d2.get_tpol(), total_rem_bound, d2.get_exp(), d2.get_dom());
     }
 
     // Division of Taylor model by value (double, int, etc.)
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model div(const taylor_model &d1, const T &d2) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model div(const taylor_model &d1, const T &d2)
+    {
         return taylor_model(d1.m_tpol / d2, d1.m_rem / int_d(d2, d2), d1.m_exp, d1.m_domain);
     }
 
     // Division of interval by Taylor model
-    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model div(const boost::numeric::interval<T, Policies> &d1, const taylor_model &d2) {
+    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model div(const boost::numeric::interval<T, Policies> &d1, const taylor_model &d2)
+    {
         audi::gdual<T> gd_one(1.0);
         const taylor_model tm_one(gd_one, d1, d2.m_exp, d2.m_domain);
         return tm_one * d2;
     }
 
     // Division of Taylor model by interval
-    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static taylor_model div(const taylor_model &d1, const boost::numeric::interval<T, Policies> &d2) {
+    template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static taylor_model div(const taylor_model &d1, const boost::numeric::interval<T, Policies> &d2)
+    {
         audi::gdual<T> gd_one(1.0, "x", 0);
         const taylor_model tm_one(gd_one, d2, d1.m_exp, d1.m_domain);
         return d1 * tm_one;
     }
 
-  public:
+public:
     //////////////////////////////////
     /// Overloaded arithmetic operator
     //////////////////////////////////
@@ -738,7 +819,11 @@ class taylor_model {
      *
      * @return a new taylor_model representing the sum
      */
-    template <typename T, typename U> friend taylor_model operator+(const T &d1, const U &d2) { return add(d1, d2); }
+    template <typename T, typename U>
+    friend taylor_model operator+(const T &d1, const U &d2)
+    {
+        return add(d1, d2);
+    }
 
     /// Add and assign operator
     /**
@@ -751,7 +836,11 @@ class taylor_model {
      * @return reference to this taylor_model after modification
      */
     /// Add and assignment operator
-    template <typename T> auto operator+=(const T &d1) -> decltype(*this = *this + d1) { return *this = *this + d1; }
+    template <typename T>
+    auto operator+=(const T &d1) -> decltype(*this = *this + d1)
+    {
+        return *this = *this + d1;
+    }
 
     /// Overloaded subtraction operator
     /**
@@ -765,7 +854,11 @@ class taylor_model {
      *
      * @return a new taylor_model representing the difference
      */
-    template <typename T, typename U> friend taylor_model operator-(const T &d1, const U &d2) { return sub(d1, d2); }
+    template <typename T, typename U>
+    friend taylor_model operator-(const T &d1, const U &d2)
+    {
+        return sub(d1, d2);
+    }
 
     /// Subtract and assign operator
     /**
@@ -777,7 +870,11 @@ class taylor_model {
      *
      * @return reference to this taylor_model after modification
      */
-    template <typename T> auto operator-=(const T &d1) -> decltype(*this = *this - d1) { return *this = *this - d1; }
+    template <typename T>
+    auto operator-=(const T &d1) -> decltype(*this = *this - d1)
+    {
+        return *this = *this - d1;
+    }
 
     /// Unary negation operator
     /**
@@ -786,7 +883,10 @@ class taylor_model {
      *
      * @return a new taylor_model representing the negated value
      */
-    taylor_model operator-() const { return sub(0.0, *this); }
+    taylor_model operator-() const
+    {
+        return sub(0.0, *this);
+    }
 
     /// Overloaded multiplication operator
     /**
@@ -800,7 +900,11 @@ class taylor_model {
      *
      * @return a new taylor_model representing the product
      */
-    template <typename T, typename U> friend taylor_model operator*(const T &d1, const U &d2) { return multiply(d1, d2); }
+    template <typename T, typename U>
+    friend taylor_model operator*(const T &d1, const U &d2)
+    {
+        return multiply(d1, d2);
+    }
 
     /// Multiply and assign operator
     /**
@@ -812,7 +916,11 @@ class taylor_model {
      *
      * @return reference to this taylor_model after modification
      */
-    template <typename T> auto operator*=(const T &d1) -> decltype(*this = *this * d1) { return *this = *this * d1; }
+    template <typename T>
+    auto operator*=(const T &d1) -> decltype(*this = *this * d1)
+    {
+        return *this = *this * d1;
+    }
 
     /// Overloaded division operator
     /**
@@ -826,7 +934,11 @@ class taylor_model {
      *
      * @return a new taylor_model representing the quotient
      */
-    template <typename T, typename U> friend taylor_model operator/(const T &d1, const U &d2) { return div(d1, d2); }
+    template <typename T, typename U>
+    friend taylor_model operator/(const T &d1, const U &d2)
+    {
+        return div(d1, d2);
+    }
 
     /// Divide and assign operator
     /**
@@ -838,7 +950,11 @@ class taylor_model {
      *
      * @return reference to this taylor_model after modification
      */
-    template <typename T> auto operator/=(const T &d1) -> decltype(*this = *this / d1) { return *this = *this / d1; }
+    template <typename T>
+    auto operator/=(const T &d1) -> decltype(*this = *this / d1)
+    {
+        return *this = *this / d1;
+    }
 
     ///////////////////
     /// Integration ///
@@ -854,21 +970,75 @@ class taylor_model {
      *
      * @return integrated taylor model
      */
-    audi::taylor_model integrate(const std::string &var) {
+    audi::taylor_model integrate(audi::taylor_model tm)
+    {
+
+        // If variable doesn't exist yet, add it including exp point and domain
+        std::vector<std::string> symbs = m_tpol.get_symbol_set();
+        std::vector<std::string> vars = tm.get_tpol().get_symbol_set();
+        // std::cout << "vars: " << vars[0] << std::endl;
+        // std::cout << "varssize: " << vars.size() << std::endl;
+        if (vars.size() != 1) {
+            throw std::runtime_error("Expected exactly one symbol");
+        }
+        std::string var = vars[0];
+        // std::cout << "var: " << var << std::endl;
+
+        if (std::find(symbs.begin(), symbs.end(), var) == symbs.end()) {
+            extend_symbol_set(vars, tm.get_exp(), tm.get_dom());
+        }
 
         audi::gdual<double> nth_order_tpol = m_tpol.extract_terms(m_tpol.get_order());
+        std::cout << "nth_order_tpol: " << nth_order_tpol << std::endl;
         audi::gdual<double> nm1_tpol(0.0);
         for (unsigned int i = 0; i < m_tpol.get_order(); ++i) {
             nm1_tpol += m_tpol.extract_terms(i);
         }
+        nm1_tpol = audi::get_increased_order(nm1_tpol, m_tpol.get_order());
 
+        // std::cout << "nm1_tpol: " << nm1_tpol << std::endl;
         audi::gdual<double> intgrtd_tpol = nm1_tpol.integrate(var);
+        // std::cout << "intgrtd_tpol: "<< intgrtd_tpol << std::endl;
         int_d nth_order_bounds = audi::taylor_model::get_bounds(nth_order_tpol, m_exp, m_domain);
+        std::cout << "nth_order_bounds: " << nth_order_bounds.lower() << ", " << nth_order_bounds.upper() << std::endl;
         int_d total_rem_bound = (nth_order_bounds + m_rem) * m_domain[var];
+        std::cout << "total_rem_bound: " << total_rem_bound.lower() << ", " << total_rem_bound.upper() << std::endl;
 
         return audi::taylor_model(intgrtd_tpol, total_rem_bound, m_exp, m_domain);
     }
 
+    /////////////////////
+    /// Set machinery ///
+    /////////////////////
+
+    /// Check whether a point belongs to the Taylor polynomial's bounding box
+    /**
+     * Checks whether the given point lies within the axis-aligned bounding box
+     * returned by `get_bounds()`. The number of coordinates in the point must
+     * match the dimension of the bounding box.
+     *
+     * Note that this checks membership in the bounding box only; it does not
+     * guarantee that the point belongs to the actual range of the Taylor
+     * polynomial.
+     *
+     * @tparam T the coordinate type
+     * @param point the point to test
+     *
+     * @return true if every coordinate lies within the corresponding bounds,
+     *         false otherwise
+     */
+    template <typename T>
+    bool is_elem(const T &point)
+    {
+
+        int_d total_rem_bound = get_bounds() + get_rem();
+
+        if (point < total_rem_bound.lower() || point > total_rem_bound.upper()) {
+            return false;
+        }
+
+        return true;
+    }
     /////////////////////////////////
     /// Quantity comparison utilities
     /////////////////////////////////
@@ -887,7 +1057,9 @@ class taylor_model {
      *
      * @return true if the values are considered equal, false otherwise
      */
-    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>> static bool interval_equal(const T &a, const T &b, std::optional<double> tol = std::nullopt) {
+    template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+    static bool interval_equal(const T &a, const T &b, std::optional<double> tol = std::nullopt)
+    {
         if constexpr (std::is_floating_point_v<T>) {
             if (!tol.has_value()) {
                 tol = std::numeric_limits<T>::epsilon() * 10;
@@ -913,7 +1085,9 @@ class taylor_model {
      * @return true if both intervals are considered equal, false otherwise
      */
     template <typename T, typename Policies, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-    static bool interval_equal(const boost::numeric::interval<T, Policies> &a, const boost::numeric::interval<T, Policies> &b, std::optional<double> tol = std::nullopt) {
+    static bool interval_equal(const boost::numeric::interval<T, Policies> &a,
+                               const boost::numeric::interval<T, Policies> &b, std::optional<double> tol = std::nullopt)
+    {
         if constexpr (std::is_floating_point_v<T>) {
             if (!tol.has_value()) {
                 tol = std::numeric_limits<T>::epsilon() * 10;
@@ -936,13 +1110,12 @@ class taylor_model {
      *
      * @return true if the maps are considered equal, false otherwise
      */
-    static bool map_interval_equal(const std::unordered_map<std::string, int_d> &a, const std::unordered_map<std::string, int_d> &b, std::optional<double> tol = std::nullopt) {
-        if (a.size() != b.size())
-            return false;
+    static bool map_interval_equal(const var_map_i &a, const var_map_i &b, std::optional<double> tol = std::nullopt)
+    {
+        if (a.size() != b.size()) return false;
         for (const auto &[key, val_a] : a) {
             auto it = b.find(key);
-            if (it == b.end() || !taylor_model::interval_equal(val_a, it->second, tol))
-                return false;
+            if (it == b.end() || !taylor_model::interval_equal(val_a, it->second, tol)) return false;
         }
         return true;
     }
@@ -962,18 +1135,17 @@ class taylor_model {
      * @return true if the maps are considered equal, false otherwise
      */
     template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-    static bool map_equal(const std::unordered_map<std::string, T> &a, const std::unordered_map<std::string, T> &b, std::optional<double> tol = std::nullopt) {
-        if (a.size() != b.size())
-            return false;
+    static bool map_equal(const std::unordered_map<std::string, T> &a, const std::unordered_map<std::string, T> &b,
+                          std::optional<double> tol = std::nullopt)
+    {
+        if (a.size() != b.size()) return false;
         for (const auto &[key, val_a] : a) {
             auto it = b.find(key);
 
             if (!tol.has_value()) {
-                if (it == b.end() || !(val_a == it->second))
-                    return false;
+                if (it == b.end() || !(val_a == it->second)) return false;
             } else {
-                if (it == b.end() || !(std::abs(val_a - it->second) < tol))
-                    return false;
+                if (it == b.end() || !(std::abs(val_a - it->second) < tol)) return false;
             }
         }
         return true;
@@ -993,7 +1165,8 @@ class taylor_model {
      *
      * @return a reference to the output stream with the formatted contents inserted
      */
-    friend std::ostream &operator<<(std::ostream &os, const taylor_model &tm) {
+    friend std::ostream &operator<<(std::ostream &os, const taylor_model &tm)
+    {
         os << "Taylor Polynomial:\n"
            << tm.get_tpol() << "\nRemainder Bound: [" << tm.get_rem().lower() << ", " << tm.get_rem().upper() << "]"
            << "\nExpansion Point: " << tm.get_exp() << "\nDomain: " << tm.get_dom();
@@ -1012,8 +1185,10 @@ class taylor_model {
      *
      * @return true if all components are equal, false otherwise
      */
-    bool operator==(const taylor_model &other) const {
-        return m_tpol == other.m_tpol && interval_equal(m_rem, other.m_rem) && map_equal(m_exp, other.m_exp) && map_interval_equal(m_domain, other.m_domain);
+    bool operator==(const taylor_model &other) const
+    {
+        return m_tpol == other.m_tpol && interval_equal(m_rem, other.m_rem) && map_equal(m_exp, other.m_exp)
+               && map_interval_equal(m_domain, other.m_domain);
     }
 
     /// Inequality operator for taylor_model
@@ -1025,8 +1200,10 @@ class taylor_model {
      *
      * @return true if any component differs, false otherwise
      */
-    bool operator!=(const taylor_model &other) const {
-        return m_tpol != other.m_tpol || !interval_equal(m_rem, other.m_rem) || !map_equal(m_exp, other.m_exp) || !map_interval_equal(m_domain, other.m_domain);
+    bool operator!=(const taylor_model &other) const
+    {
+        return m_tpol != other.m_tpol || !interval_equal(m_rem, other.m_rem) || !map_equal(m_exp, other.m_exp)
+               || !map_interval_equal(m_domain, other.m_domain);
     }
 
 }; // end of taylor_model class

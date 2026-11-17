@@ -64,8 +64,9 @@ namespace audi
  * n!! =
  * \begin{cases}
  *   1 & \text{if } n = 0 \text{ or } n = -1, \\
- *   n \cdot (n-2) \cdot (n-4) \cdot \ldots \cdot 2 & \text{if } n > 0 \text{ and even}, \\
- *   n \cdot (n-2) \cdot (n-4) \cdot \ldots \cdot 1 & \text{if } n > 0 \text{ and odd}.
+ *   n \cdot (n-2) \cdot (n-4) \cdot \ldots \cdot 2 & \text{if } n > 0 \text{
+ * and even}, \\ n \cdot (n-2) \cdot (n-4) \cdot \ldots \cdot 1 & \text{if } n >
+ * 0 \text{ and odd}.
  * \end{cases}
  * \f]
  *
@@ -90,7 +91,6 @@ constexpr long long factorial2(int n)
     return result;
 }
 
-
 constexpr long long factorial2(unsigned int n)
 {
     if (n == 0) {
@@ -105,9 +105,10 @@ constexpr long long factorial2(unsigned int n)
 
 /// Overload for the power of a taylor_model with integer exponent
 /**
- * Computes the power of a taylor_model with an integer exponent. The Taylor polynomial is
- * computed as \f$(T_f)^n\f$ using repeated multiplication, while the remainder is propagated
- * according to the interval arithmetic rules of the taylor_model class.
+ * Computes the power of a taylor_model with an integer exponent. The Taylor
+ * polynomial is computed as \f$(T_f)^n\f$ using repeated multiplication, while
+ * the remainder is propagated according to the interval arithmetic rules of the
+ * taylor_model class.
  *
  * @param tm the taylor_model base
  * @param n integer exponent
@@ -140,24 +141,28 @@ inline audi::taylor_model pow(const audi::taylor_model &tm, int n)
 
 /// \overload
 /**
- * Overload for the sqrt and inverse sqrt of a taylor_model with a real-valued arithmetic exponent. A different, generic
- * real-valued exponent is not implemented.
+ * Overload for the sqrt and inverse sqrt of a taylor_model with a real-valued
+ * arithmetic exponent. A different, generic real-valued exponent is not
+ * implemented.
  *
  * The remainder for the square root is:
  *
  * \f[
- * R = (-1)^k \sqrt{f_0} \cdot \frac{(2k - 1)!}{(k + 1)!2^{k+1}} \frac{\hat{f}^{k+1}}{f_0^{k+1}}
+ * R = (-1)^k \sqrt{f_0} \cdot \frac{(2k - 1)!}{(k + 1)!2^{k+1}}
+ * \frac{\hat{f}^{k+1}}{f_0^{k+1}}
  * \frac{1}{(1 + \theta \cdot \frac{\hat{f}}{f_0})^{k + \frac{1}{2}}}
  * \f]
  *
  * And for the inverse square root:
  *
  * \f[
- * R = (-1)^{k+1} \frac{1}{\sqrt{f_0}} \cdot \frac{(2k + 1)!!}{(k + 1)!2^{k+1}} \frac{\hat{f}^{k+1}}{f_0^{k+1}}
+ * R = (-1)^{k+1} \frac{1}{\sqrt{f_0}} \cdot \frac{(2k + 1)!!}{(k + 1)!2^{k+1}}
+ * \frac{\hat{f}^{k+1}}{f_0^{k+1}}
  * \frac{1}{(1 + \theta \cdot \frac{\hat{f}}{f_0})^{k + \frac{3}{2}}}
  * \f]
  *
- * where \f$ \forall \vec{x} \in [\vec{a}, \vec{b}] \text{, } B(\hat{f}) + I_f \subset (0, \infty) \f$
+ * where \f$ \forall \vec{x} \in [\vec{a}, \vec{b}] \text{, } B(\hat{f}) + I_f
+ * \subset (0, \infty) \f$
  *
  * @tparam T arithmetic type of the exponent (e.g. double, float)
  * @param tm the taylor_model base
@@ -180,33 +185,34 @@ inline audi::taylor_model pow(const audi::taylor_model &tm, T n)
     if (n == 1.0 / 2.0) {
         if (!boost::numeric::subset(tm.get_bounds() + tm.get_rem(),
                                     int_d(0, std::numeric_limits<double>::infinity()))) {
-            throw std::runtime_error("The range of the function is not a subset of the positive Real numbers, and "
+            throw std::runtime_error("The range of the function is not a subset of the positive "
+                                     "Real numbers, and "
                                      "therefore is ill-defined when performing a sqrt operation.");
         }
 
-        int_d k_int_denominator
-            = boost::numeric::pow(int_d(1.0) + (f_bar_remainder_bounds / const_term) * int_d(0, 1), static_cast<int>(2 * k + 1));
+        int_d k_int_denominator = boost::numeric::pow(int_d(1.0) + (f_bar_remainder_bounds / const_term) * int_d(0, 1),
+                                                      static_cast<int>(2 * k + 1));
         int_d k_half_denominator = boost::numeric::sqrt(k_int_denominator);
 
-        total_rem_bound = std::pow(-1, k) * std::pow(const_term, 1.0 / 2.0)
-                          * static_cast<double>(factorial2(2 * k - 1))
+        total_rem_bound = std::pow(-1, k) * std::pow(const_term, 1.0 / 2.0) * static_cast<double>(factorial2(2 * k - 1))
                           / (boost::math::factorial<double>(k + 1) * std::pow(2, k + 1))
-                          * boost::numeric::pow(f_bar_remainder_bounds, static_cast<int>(k + 1)) / std::pow(const_term, static_cast<int>(k + 1))
-                          * int_d(1.0) / k_half_denominator;
+                          * boost::numeric::pow(f_bar_remainder_bounds, static_cast<int>(k + 1))
+                          / std::pow(const_term, static_cast<int>(k + 1)) * int_d(1.0) / k_half_denominator;
     } else if (n == -1.0 / 2.0) {
         if (!boost::numeric::subset(tm.get_bounds() + tm.get_rem(),
                                     int_d(0, std::numeric_limits<double>::infinity()))) {
-            throw std::runtime_error("The range of the function is not a subset of the positive Real numbers, and "
-                                     "therefore is ill-defined when performing an inverse sqrt operation.");
+            throw std::runtime_error("The range of the function is not a "
+                                     "subset of the positive Real numbers, and "
+                                     "therefore is ill-defined when performing "
+                                     "an inverse sqrt operation.");
         }
-        int_d k_int_denominator
-            = boost::numeric::pow(int_d(1.0) + (f_bar_remainder_bounds / const_term) * int_d(0, 1), static_cast<int>(2 * k + 3));
+        int_d k_int_denominator = boost::numeric::pow(int_d(1.0) + (f_bar_remainder_bounds / const_term) * int_d(0, 1),
+                                                      static_cast<int>(2 * k + 3));
         int_d k_half_denominator = boost::numeric::sqrt(k_int_denominator);
         total_rem_bound = std::pow(-1, k + 1) * std::pow(const_term, -1.0 / 2.0)
-                          * static_cast<double>(factorial2(2 * k + 1))
-                          / boost::math::factorial<double>(k + 1) * std::pow(2, k + 1)
-                          * boost::numeric::pow(f_bar_remainder_bounds, static_cast<int>(k + 1)) / std::pow(const_term, static_cast<int>(k + 1))
-                          * int_d(1.0) / k_half_denominator;
+                          * static_cast<double>(factorial2(2 * k + 1)) / boost::math::factorial<double>(k + 1)
+                          * std::pow(2, k + 1) * boost::numeric::pow(f_bar_remainder_bounds, static_cast<int>(k + 1))
+                          / std::pow(const_term, static_cast<int>(k + 1)) * int_d(1.0) / k_half_denominator;
     } else if (std::abs(n - std::round(n)) < std::numeric_limits<T>::epsilon() * 10) {
         return audi::pow(tm, static_cast<int>(n));
     } else if (std::abs(n * 2.0 - std::round(n * 2.0)) < std::numeric_limits<T>::epsilon() * 10) {
@@ -223,14 +229,16 @@ inline audi::taylor_model pow(const audi::taylor_model &tm, T n)
 
 /// Overload for the exponential of a taylor_model
 /**
- * Computes the exponential of a taylor_model. For this, the Taylor polynomial is calculated using
- * audi::exp(const gdual<T, M> &d). The remainder term is represented as follows:
+ * Computes the exponential of a taylor_model. For this, the Taylor polynomial
+ * is calculated using audi::exp(const gdual<T, M> &d). The remainder term is
+ * represented as follows:
  *
  * \f[
- * R = \text{exp}(f_0) \frac{\hat{f}^{k+1}}{(k+1)!} \text{exp}(\theta \cdot \hat{f})
+ * R = \text{exp}(f_0) \frac{\hat{f}^{k+1}}{(k+1)!} \text{exp}(\theta \cdot
+ * \hat{f})
  * \f]
- * for any \f$ x \in [\vec{a}, \vec{b}] \text{, } \hat{f} \in B(\hat{f}) \text{, and } 0 < \theta <
- * 1 \f$.
+ * for any \f$ x \in [\vec{a}, \vec{b}] \text{, } \hat{f} \in B(\hat{f}) \text{,
+ * and } 0 < \theta < 1 \f$.
  *
  * @param tm the taylor_model whose exponential is to be computed
  *
@@ -263,7 +271,8 @@ inline audi::taylor_model exp(const audi::taylor_model &tm)
  * \frac{1}{(1 + \theta \cdot \frac{\hat{f}}{f_0})^{k + 1}}
  * \f]
  *
- * where \f$ \forall \vec{x} \in [\vec{a}, \vec{b}] \text{, } B(\hat{f}) + I_f \subset (0, \infty) \f$
+ * where \f$ \forall \vec{x} \in [\vec{a}, \vec{b}] \text{, } B(\hat{f}) + I_f
+ * \subset (0, \infty) \f$
  *
  * @param tm the taylor_model base
  *
@@ -272,7 +281,8 @@ inline audi::taylor_model exp(const audi::taylor_model &tm)
 inline audi::taylor_model log(const audi::taylor_model &tm)
 {
     if (!boost::numeric::subset(tm.get_bounds() + tm.get_rem(), int_d(0, std::numeric_limits<double>::infinity()))) {
-        throw std::runtime_error("The range of the function is not a subset of the positive Real numbers, and "
+        throw std::runtime_error("The range of the function is not a subset of the positive Real "
+                                 "numbers, and "
                                  "therefore is ill-defined when performing a log operation.");
     }
     double const_term = tm.get_tpol().constant_cf();
@@ -283,15 +293,18 @@ inline audi::taylor_model log(const audi::taylor_model &tm)
     unsigned int k = tm.get_tpol().get_order();
 
     int_d total_rem_bound
-    = int_d(std::pow(-1.0, k + 2.0) * (1.0 / (k + 1.0))) * boost::numeric::pow(f_bar_remainder_bounds, static_cast<int>(k + 1))
+        = int_d(std::pow(-1.0, k + 2.0) * (1.0 / (k + 1.0)))
+          * boost::numeric::pow(f_bar_remainder_bounds, static_cast<int>(k + 1))
           / std::pow(const_term, static_cast<int>(k + 1))
-          * boost::numeric::pow(int_d(1.0) / (int_d(1.0) + (f_bar_remainder_bounds / const_term) * int_d(0, 1)), static_cast<int>(k + 1));
+          * boost::numeric::pow(int_d(1.0) / (int_d(1.0) + (f_bar_remainder_bounds / const_term) * int_d(0, 1)),
+                                static_cast<int>(k + 1));
 
     return audi::taylor_model(audi::log(tm.get_tpol()), total_rem_bound, tm.get_exp(), tm.get_dom());
 }
 
 /**
- * Overload for the sqrt of a taylor_model. This function runs `audi::pow(tm, 1/2)`.
+ * Overload for the sqrt of a taylor_model. This function runs `audi::pow(tm,
+ * 1/2)`.
  *
  * @param tm the taylor_model base
  *
@@ -327,7 +340,8 @@ inline audi::taylor_model sqrt(const audi::taylor_model &tm)
  * \f[
  * J_0 =
  * \begin{cases}
- *   \cos\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{if } k \text{ is even}, \\
+ *   \cos\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{if } k \text{
+ * is even}, \\
  *   \sin\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{else}.
  * \end{cases}
  * \f]
@@ -390,7 +404,8 @@ inline audi::taylor_model sin(const audi::taylor_model &tm)
  * \f[
  * J_0 =
  * \begin{cases}
- *   \sin\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{if } k \text{ is even}, \\
+ *   \sin\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{if } k \text{
+ * is even}, \\
  *   \cos\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{else}.
  * \end{cases}
  * \f]
@@ -430,12 +445,14 @@ inline audi::taylor_model cos(const audi::taylor_model &tm)
 
 /// Function for both sine and cosine of a taylor_model
 /**
- * Function that calculates both the sine and cosine of a taylor_model. Most computations are
- * overlapping, so this saves time. This structure is inspired by sin_and_cos(const gdual<T, M> &d).
+ * Function that calculates both the sine and cosine of a taylor_model. Most
+ * computations are overlapping, so this saves time. This structure is inspired
+ * by sin_and_cos(const gdual<T, M> &d).
  *
  * @param tm the taylor_model base
  *
- * @return an array of two new taylor_models representing \f${\sin(tm), \cos(tm)}\f$
+ * @return an array of two new taylor_models representing \f${\sin(tm),
+ * \cos(tm)}\f$
  */
 inline std::array<audi::taylor_model, 2> sin_and_cos(const audi::taylor_model &tm)
 {
@@ -484,8 +501,8 @@ inline std::array<audi::taylor_model, 2> sin_and_cos(const audi::taylor_model &t
 
 /// Overload for tangent of taylor_model
 /**
- * Function that calculates the tangent of a taylor_model. This just uses the usual identity of `tan(x) = sin(x) /
- * cos(x)`
+ * Function that calculates the tangent of a taylor_model. This just uses the
+ * usual identity of `tan(x) = sin(x) / cos(x)`
  *
  * @param tm the taylor_model base
  *
@@ -511,7 +528,8 @@ inline audi::taylor_model tan(const audi::taylor_model &tm)
  * \f[
  * J =
  * \begin{cases}
- *   \cosh\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{if } k \text{ is even}, \\
+ *   \cosh\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{if } k \text{
+ * is even}, \\
  *   \sinh\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{else}.
  * \end{cases}
  * \f]
@@ -557,7 +575,8 @@ inline audi::taylor_model sinh(const audi::taylor_model &tm)
  * \f[
  * J =
  * \begin{cases}
- *   \sinh\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{if } k \text{ is even}, \\
+ *   \sinh\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{if } k \text{
+ * is even}, \\
  *   \cosh\!\bigl(f_0 + \theta \cdot \bar f(\vec{x})\bigr) & \text{else}.
  * \end{cases}
  * \f]
@@ -590,13 +609,15 @@ inline audi::taylor_model cosh(const audi::taylor_model &tm)
 
 /// Function for both sine and cosine of a taylor_model
 /**
- * Function that calculates both the hyperbolic sine and cosine of a taylor_model. Most computations are
- * overlapping, so this saves time. This structure is inspired by sinh_and_cosh(const gdual<T, M> &d) and
- * analogous to sinh_and_cosh(const audi::taylor_model &tm).
+ * Function that calculates both the hyperbolic sine and cosine of a
+ * taylor_model. Most computations are overlapping, so this saves time. This
+ * structure is inspired by sinh_and_cosh(const gdual<T, M> &d) and analogous to
+ * sinh_and_cosh(const audi::taylor_model &tm).
  *
  * @param tm the taylor_model base
  *
- * @return an array of two new taylor_models representing \f${\sinh(tm), \cosh(tm)}\f$
+ * @return an array of two new taylor_models representing \f${\sinh(tm),
+ * \cosh(tm)}\f$
  */
 inline std::array<audi::taylor_model, 2> sinh_and_cosh(const audi::taylor_model &tm)
 {
@@ -631,8 +652,8 @@ inline std::array<audi::taylor_model, 2> sinh_and_cosh(const audi::taylor_model 
 
 /// Overload of the hyperbolic tangent of a taylor_model
 /**
- * Function that calculates the hyperbolic tangent of a taylor_model. This just uses the usual identity of `tanh(x) =
- * sinh(x) / cosh(x)`
+ * Function that calculates the hyperbolic tangent of a taylor_model. This just
+ * uses the usual identity of `tanh(x) = sinh(x) / cosh(x)`
  *
  * @param tm the taylor_model base
  *
@@ -691,7 +712,9 @@ int_d asin_derivative(int_d a, unsigned int order)
 
     // Recursive computation for higher orders
     for (int k = 1; k <= static_cast<int>(order) - 2; ++k) {
-        derivs[static_cast<size_t>(k) + 2] = 1.0 / (int_d(1.0) - a * a) * (int_d(2 * k + 1) * a * derivs[static_cast<size_t>(k) + 1] + int_d(k * k) * derivs[static_cast<size_t>(k)]);
+        derivs[static_cast<size_t>(k) + 2] = 1.0 / (int_d(1.0) - a * a)
+                                             * (int_d(2 * k + 1) * a * derivs[static_cast<size_t>(k) + 1]
+                                                + int_d(k * k) * derivs[static_cast<size_t>(k)]);
     }
 
     return derivs[static_cast<size_t>(order)];
@@ -707,7 +730,8 @@ int_d asin_derivative(int_d a, unsigned int order)
  *
  * where \f$ g = f \cdot \sqrt{1 - f_0^2} - f_0 \cdot \sqrt{1 - f^2} \f$
  *
- * and where \f$ \forall \vec{x} \in [\vec{a}, \vec{b}] \text{, } B(f) + I_f \subset (-1, 1) \f$ applies.
+ * and where \f$ \forall \vec{x} \in [\vec{a}, \vec{b}] \text{, } B(f) + I_f
+ * \subset (-1, 1) \f$ applies.
  *
  * The remainder for the arcsine is:
  *
@@ -715,8 +739,8 @@ int_d asin_derivative(int_d a, unsigned int order)
  * R = \frac{1}{(k+1)!} g^{k+1} \cdot \arcsin^{(k+1)}(\theta \cdot g)
  * \f]
  *
- * Here, \f$ \arcsin^{(k+1)}(\theta \cdot g) \f$ is the higher order derivative for an arcsine: see
- * Makino (1998).
+ * Here, \f$ \arcsin^{(k+1)}(\theta \cdot g) \f$ is the higher order derivative
+ * for an arcsine: see Makino (1998).
  *
  * @param tm the taylor_model base
  *
@@ -749,8 +773,8 @@ inline audi::taylor_model asin(const audi::taylor_model &tm)
 /**
  * Function that calculates the acos of a taylor_model.
  *
- * Here, we use the following identity utilizing the arcsine. So see asin(const audi::taylor_model &tm) for the
- * implementation.
+ * Here, we use the following identity utilizing the arcsine. So see asin(const
+ * audi::taylor_model &tm) for the implementation.
  *
  * \f$ \arccos(f) = \frac{\pi}{2} - \arcsin(f) \f$
  *
@@ -776,7 +800,8 @@ inline audi::taylor_model acos(const audi::taylor_model &tm)
  * The remainder for the arcsine is:
  *
  * \f[
- * R = \frac{1}{(k+1)!} g^{k+1} \cdot \arccos^{(k+1)}(\arctan(\theta \cdot g)) \cdot \sin((k + 1) \cdot
+ * R = \frac{1}{(k+1)!} g^{k+1} \cdot \arccos^{(k+1)}(\arctan(\theta \cdot g))
+ * \cdot \sin((k + 1) \cdot
  * (\arctan(\theta \cdot g) + \frac{\pi}{2}))
  * \f]
  *
@@ -814,8 +839,8 @@ inline audi::taylor_model atan(const audi::taylor_model &tm)
  *
  * \f$ \text{arcsinh}(f) = \text{log}(f + \sqrt{f^2 + 1}) \f$
  *
- * For the remainder, see log(const audi::taylor_model &tm), sqrt(const audi::taylor_model &tm), and pow(const
- * audi::taylor_model &tm).
+ * For the remainder, see log(const audi::taylor_model &tm), sqrt(const
+ * audi::taylor_model &tm), and pow(const audi::taylor_model &tm).
  *
  * @param tm the taylor_model base
  *
@@ -834,10 +859,11 @@ inline audi::taylor_model asinh(const audi::taylor_model &tm)
  *
  * \f$ \text{arccosh}(f) = \text{log}(f + \sqrt{f^2 - 1}) \f$
  *
- * where \f$ B(f) + I_f \subset (1, \infty) \f$ to prevent complex values from the sqrt.
+ * where \f$ B(f) + I_f \subset (1, \infty) \f$ to prevent complex values from
+ * the sqrt.
  *
- * For the remainder, see log(const audi::taylor_model &tm), sqrt(const audi::taylor_model &tm), and pow(const
- * audi::taylor_model &tm).
+ * For the remainder, see log(const audi::taylor_model &tm), sqrt(const
+ * audi::taylor_model &tm), and pow(const audi::taylor_model &tm).
  *
  * @param tm the taylor_model base
  *
@@ -878,7 +904,8 @@ inline audi::taylor_model atanh(const audi::taylor_model &tm)
 /**
  * UNVERIFIED. Function that calculates the absolute value of a taylor_model.
  *
- * For the remainder, it is assumed that one just takes the absolute value of the remainder bound.
+ * For the remainder, it is assumed that one just takes the absolute value of
+ * the remainder bound.
  *
  * @param tm the taylor_model base
  *
@@ -888,6 +915,8 @@ inline audi::taylor_model abs(const audi::taylor_model &tm)
 {
     return audi::taylor_model(audi::abs(tm.get_tpol()), boost::numeric::abs(tm.get_rem()), tm.get_exp(), tm.get_dom());
 }
+
+// inline std::tuple<audi::taylor_model, audi::taylor_model> propagate_tm_validated(const audi::taylor_model &
 
 } // end of namespace audi
 

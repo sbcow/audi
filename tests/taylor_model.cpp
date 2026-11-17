@@ -41,12 +41,15 @@
 #include <audi/taylor_model.hpp>
 
 // using int_d = boost::numeric::interval<double>;
-using int_d = boost::numeric::interval<double, boost::numeric::interval_lib::policies<boost::numeric::interval_lib::save_state<boost::numeric::interval_lib::rounded_transc_std<double>>,
-                                                                                      boost::numeric::interval_lib::checking_no_nan<double>>>;
+using int_d = boost::numeric::interval<
+    double, boost::numeric::interval_lib::policies<
+                boost::numeric::interval_lib::save_state<boost::numeric::interval_lib::rounded_transc_std<double>>,
+                boost::numeric::interval_lib::checking_no_nan<double>>>;
 using var_map_d = std::unordered_map<std::string, double>;
 using var_map_i = std::unordered_map<std::string, int_d>;
 
-BOOST_AUTO_TEST_CASE(comparison_methods) {
+BOOST_AUTO_TEST_CASE(comparison_methods)
+{
     var_map_d exp1 = {{"x", 0.0}, {"y", 1.0}};
     var_map_d exp2 = {{"x", 0.0}};
 
@@ -68,7 +71,8 @@ BOOST_AUTO_TEST_CASE(comparison_methods) {
     BOOST_CHECK(audi::taylor_model::map_interval_equal(dom_2_1, dom_2_2));
 }
 
-BOOST_AUTO_TEST_CASE(validity_check) {
+BOOST_AUTO_TEST_CASE(validity_check)
+{
     // Constructing a Taylor model
     unsigned int order = 5;
     audi::gdual_d x(0.0, "x", order);
@@ -79,7 +83,8 @@ BOOST_AUTO_TEST_CASE(validity_check) {
     BOOST_CHECK_THROW(audi::taylor_model tm_x(x, rem, exp, dom), std::invalid_argument);
 }
 
-BOOST_AUTO_TEST_CASE(construction_and_getters_univariate) {
+BOOST_AUTO_TEST_CASE(construction_and_getters_univariate)
+{
     // Constructing a univariate Taylor model
     unsigned int order = 5;
     int_d rem(0.0, 2.0);
@@ -99,7 +104,8 @@ BOOST_AUTO_TEST_CASE(construction_and_getters_univariate) {
     BOOST_CHECK(audi::taylor_model::map_interval_equal(tm_x.get_dom(), dom));
 }
 
-BOOST_AUTO_TEST_CASE(construction_and_getters_multivariate) {
+BOOST_AUTO_TEST_CASE(construction_and_getters_multivariate)
+{
     // Constructing a multivariate Taylor model
     unsigned int order = 5;
     int_d rem(0.0, 2.0);
@@ -131,7 +137,8 @@ BOOST_AUTO_TEST_CASE(construction_and_getters_multivariate) {
     BOOST_CHECK(audi::taylor_model::map_interval_equal(tm_xy.get_dom(), dom));
 }
 
-BOOST_AUTO_TEST_CASE(construction_and_getters_identity) {
+BOOST_AUTO_TEST_CASE(construction_and_getters_identity)
+{
     audi::taylor_model tm_id = audi::taylor_model::identity();
     BOOST_CHECK_EQUAL(tm_id.get_tpol(), audi::gdual<double>(1.0));
     BOOST_CHECK_EQUAL(tm_id.get_ndim(), 0);
@@ -157,7 +164,8 @@ BOOST_AUTO_TEST_CASE(construction_and_getters_identity) {
     BOOST_CHECK(audi::taylor_model::map_equal(tm_id_2.get_exp(), exp));
 }
 
-BOOST_AUTO_TEST_CASE(extend_symbol_set) {
+BOOST_AUTO_TEST_CASE(extend_symbol_set)
+{
     // Constructing a multivariate Taylor model
     unsigned int order = 5;
     int_d rem(0.0, 2.0);
@@ -172,7 +180,8 @@ BOOST_AUTO_TEST_CASE(extend_symbol_set) {
     BOOST_CHECK_EQUAL(tm_id_2.get_tpol(), audi::gdual<double>(1.0));
 }
 
-BOOST_AUTO_TEST_CASE(comparison_of_construction_order) {
+BOOST_AUTO_TEST_CASE(comparison_of_construction_order)
+{
     // Constructing a univariate Taylor model
     unsigned int order = 5;
     int_d rem(0.0, 2.0);
@@ -192,7 +201,8 @@ BOOST_AUTO_TEST_CASE(comparison_of_construction_order) {
     BOOST_CHECK_EQUAL(prod_ans, exp_ans);
 }
 
-BOOST_AUTO_TEST_CASE(get_bounds) {
+BOOST_AUTO_TEST_CASE(get_bounds)
+{
     unsigned int order = 5;
     int_d rem(0.0, 2.0);
     var_map_d exp = {{"x", 0.0}, {"y", 1.0}};
@@ -207,7 +217,8 @@ BOOST_AUTO_TEST_CASE(get_bounds) {
     BOOST_CHECK_EQUAL(audi::taylor_model::interval_equal(tm_xy.get_bounds(), int_d(21.0, 23.0)), true);
 }
 
-BOOST_AUTO_TEST_CASE(addition) {
+BOOST_AUTO_TEST_CASE(addition)
+{
     unsigned int order = 5;
     audi::gdual_d x(0.0, "x", order);
     int_d rem(0.0, 2.0);
@@ -226,7 +237,8 @@ BOOST_AUTO_TEST_CASE(addition) {
     BOOST_CHECK_EQUAL(prod_ans, exp_ans);
 }
 
-BOOST_AUTO_TEST_CASE(subtraction) {
+BOOST_AUTO_TEST_CASE(subtraction)
+{
     unsigned int order = 5;
     audi::gdual_d x(0.0, "x", order);
     int_d rem(0.0, 2.0);
@@ -245,7 +257,8 @@ BOOST_AUTO_TEST_CASE(subtraction) {
     BOOST_CHECK_EQUAL(prod_ans, exp_ans);
 }
 
-BOOST_AUTO_TEST_CASE(test_multiplication) {
+BOOST_AUTO_TEST_CASE(test_multiplication)
+{
     // ---- Setup expansion point and domain ----
     var_map_d exp = {{"x", 0.0}};
     int_d int_dom(0.0, 1.0);
@@ -287,7 +300,8 @@ BOOST_AUTO_TEST_CASE(test_multiplication) {
     BOOST_CHECK(prod_ans == exp_ans);
 }
 
-BOOST_AUTO_TEST_CASE(test_division) {
+BOOST_AUTO_TEST_CASE(test_division)
+{
     // ---- Setup expansion point and domain ----
     var_map_d exp = {{"x", 1.0}};
     var_map_i dom = {{"x", int_d(0.5, 1.5)}};
@@ -306,7 +320,8 @@ BOOST_AUTO_TEST_CASE(test_division) {
     BOOST_CHECK(prod_ans == exp_ans);
 }
 
-BOOST_AUTO_TEST_CASE(test_division_2) {
+BOOST_AUTO_TEST_CASE(test_division_2)
+{
     // ---- Setup expansion point and domain ----
     var_map_d exp = {{"x", 0.0}};
     var_map_i dom = {{"x", int_d(0.0, 1.0)}};
@@ -329,7 +344,8 @@ BOOST_AUTO_TEST_CASE(test_division_2) {
     BOOST_CHECK(prod_ans_2 == exp_ans_2);
 }
 
-BOOST_AUTO_TEST_CASE(test_power) {
+BOOST_AUTO_TEST_CASE(test_power)
+{
 
     // Constructing a univariate Taylor model
     unsigned int order = 5;
@@ -345,17 +361,19 @@ BOOST_AUTO_TEST_CASE(test_power) {
     BOOST_CHECK(tm_fx == tm_fx_exp);
 }
 
-BOOST_AUTO_TEST_CASE(test_makino1998_simpleexample) {
+BOOST_AUTO_TEST_CASE(test_makino1998_simpleexample)
+{
     // Setup
     int_d rem_bound(0.0, 0.0);
     var_map_d exp_points = {{"x", 2.0}};
     var_map_i domain = {{"x", int_d(1.9, 2.1)}};
 
     // Expected answers (Table 4.2 p.95)
-    std::vector<std::pair<double, double>> exp_ans = {{0.0, 1.4579384e-3},  {-7.6733603e-5, 7.6733603e-5},   {0.0, 4.0386107e-6},  {-2.1255845e-7, 2.1255845e-7},
-                                                      {0.0, 1.1187287e-8},  {-5.8880459e-10, 5.8880459e-10}, {0.0, 3.0989715e-11}, {-1.6310376e-12, 1.6310376e-12},
-                                                      {0.0, 8.5844087e-14}, {-4.5181098e-15, 4.5181098e-15}, {0.0, 2.3779525e-16}, {-1.2515539e-17, 1.2515539e-17},
-                                                      {0.0, 6.5871262e-19}, {-3.4669086e-20, 3.4669085e-20}, {0.0, 1.8246887e-21}};
+    std::vector<std::pair<double, double>> exp_ans
+        = {{0.0, 1.4579384e-3},  {-7.6733603e-5, 7.6733603e-5},   {0.0, 4.0386107e-6},  {-2.1255845e-7, 2.1255845e-7},
+           {0.0, 1.1187287e-8},  {-5.8880459e-10, 5.8880459e-10}, {0.0, 3.0989715e-11}, {-1.6310376e-12, 1.6310376e-12},
+           {0.0, 8.5844087e-14}, {-4.5181098e-15, 4.5181098e-15}, {0.0, 2.3779525e-16}, {-1.2515539e-17, 1.2515539e-17},
+           {0.0, 6.5871262e-19}, {-3.4669086e-20, 3.4669085e-20}, {0.0, 1.8246887e-21}};
 
     // Loop over orders
     for (unsigned int order = 1; order <= 15; ++order) {
@@ -398,17 +416,19 @@ BOOST_AUTO_TEST_CASE(test_makino1998_simpleexample) {
         audi::taylor_model tm_x2(x2, rem_bound, exp_points, domain);
         audi::taylor_model tm_fx2 = 1 / tm_x2 + tm_x2;
 
-        double interval_size = static_cast<double>(tm_fx2.get_bounds().upper()) - static_cast<double>(tm_fx2.get_bounds().lower());
+        double interval_size
+            = static_cast<double>(tm_fx2.get_bounds().upper()) - static_cast<double>(tm_fx2.get_bounds().lower());
 
         BOOST_CHECK_CLOSE_FRACTION(interval_size, exp_taymodorder_ans[static_cast<size_t>(it)], 1e-7);
     }
 }
 
-BOOST_AUTO_TEST_CASE(integral_test) {
-  // The expected results follow from a simple example of which the answer can be verified manually
-  // We take f(x) = x + x^2, expanded at x_0 = 0, with an order 2 Taylor polynomial on domain [0, 1]
-  // Given the definition of the antiderivative operation in Makino (1998) on p.108, one can derive
-  // that the integrated Taylor model should be 0, with remainder bound [0, 1]
+BOOST_AUTO_TEST_CASE(integral_test)
+{
+    // The expected results follow from a simple example of which the answer can be verified manually
+    // We take f(x) = x + x^2, expanded at x_0 = 0, with an order 2 Taylor polynomial on domain [0, 1]
+    // Given the definition of the antiderivative operation in Makino (1998) on p.108, one can derive
+    // that the integrated Taylor model should be 0, with remainder bound [0, 1]
     std::string var = "x";
     int order = 2;
     int_d rem(0.0, 0.0);
@@ -419,10 +439,72 @@ BOOST_AUTO_TEST_CASE(integral_test) {
     // Taylor integration
     audi::taylor_model tm_x(x, rem, exp, dom);
     audi::taylor_model f_tm_x = audi::pow(tm_x, 2) + tm_x;
-    audi::taylor_model f_tm_x_intgrtd = f_tm_x.integrate(var);
+    audi::taylor_model f_tm_x_intgrtd = f_tm_x.integrate(tm_x);
 
-    audi::gdual<double> x_expected(exp[var], var, 0);
     int_d rem_expected(0.0, 1.0);
-    audi::taylor_model tm_expected(x_expected, rem_expected, exp, dom);
-    BOOST_CHECK_EQUAL(f_tm_x_intgrtd, tm_expected);
+    audi::gdual<double> f_x_expected = 0.5 * audi::pow(x, 2);
+    audi::taylor_model f_tm_expected(f_x_expected, rem_expected, exp, dom);
+    BOOST_CHECK_EQUAL(f_tm_x_intgrtd, f_tm_expected);
+}
+
+BOOST_AUTO_TEST_CASE(integral_test_2)
+{
+    // The expected results follow from a simple example of which the answer can be verified manually
+    // We take f(x) = x + x^2, expanded at x_0 = 0, with an order 2 Taylor polynomial on domain [0, 1]
+    // Given the definition of the antiderivative operation in Makino (1998) on p.108, one can derive
+    // that the integrated Taylor model should be 0, with remainder bound [0, 1]
+    std::string var = "x";
+    int order = 2;
+    int_d rem(0.0, 0.0);
+    var_map_d exp = {{var, 0.0}};
+    var_map_i dom = {{var, int_d(0.0, 1.0)}};
+    audi::gdual<double> x(exp[var], var, order);
+
+    // Taylor integration
+    audi::taylor_model tm_x(x, rem, exp, dom);
+    audi::taylor_model f_tm_x = audi::pow(tm_x, 2) + tm_x;
+
+    std::string t_var = "t";
+    var_map_d t_exp = {{t_var, 0.0}};
+    var_map_i t_dom = {{t_var, int_d(0.0, 0.1)}};
+    audi::gdual<double> gd_t(t_exp[t_var], t_var, order);
+    audi::taylor_model tm_t(gd_t, rem, t_exp, t_dom);
+    audi::taylor_model f_tm_x_intgrtd = f_tm_x.integrate(tm_t);
+
+    audi::gdual<double> x_expected(exp[var], var, order);
+    audi::gdual<double> t_expected(t_exp[t_var], t_var, order);
+    audi::gdual<double> f_expected = x_expected * t_expected;
+
+    var_map_d common_exp = audi::taylor_model::get_common_map(exp, t_exp);
+    var_map_i common_dom = audi::taylor_model::get_common_map(dom, t_dom);
+    int_d rem_expected(0.0, 0.1);
+    audi::taylor_model f_tm_expected(f_expected, rem_expected, common_exp, common_dom);
+
+    BOOST_CHECK_EQUAL(f_tm_x_intgrtd, f_tm_expected);
+}
+
+BOOST_AUTO_TEST_CASE(set_operations)
+{
+    std::string var = "x";
+    int order = 2;
+    int_d rem(0.0, 0.0);
+    var_map_d exp = {{var, 1.0}};
+    var_map_i dom = {{var, int_d(1.0, 2.0)}};
+    audi::gdual<double> x(exp[var], var, order);
+
+    // Taylor integration
+    audi::taylor_model tm_x(x, rem, exp, dom);
+    audi::taylor_model f_tm_x = audi::pow(tm_x, 2) + tm_x;
+
+    double test_value = 2.5;
+    bool is_elem = f_tm_x.is_elem(test_value);
+    BOOST_CHECK_EQUAL(is_elem, true);
+
+    double test_value2 = 6.0;
+    bool is_elem2 = f_tm_x.is_elem(test_value2);
+    BOOST_CHECK_EQUAL(is_elem2, true);
+
+    double test_value3 = 7.0;
+    bool is_elem3 = f_tm_x.is_elem(test_value3);
+    BOOST_CHECK_EQUAL(is_elem3, false);
 }

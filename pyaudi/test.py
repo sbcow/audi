@@ -4,14 +4,40 @@ import unittest as _ut
 
 
 def some_complex_rational_f(x, y, z):
-    return (x * x * x + x * y * z + z * x * y) * (x * x * x + x * y * z + z * x * y) / (x * x * x + x * y * z + z * x * y) * (x * x * x + x * y * z + z * x * y)
+    return (
+        (x * x * x + x * y * z + z * x * y)
+        * (x * x * x + x * y * z + z * x * y)
+        / (x * x * x + x * y * z + z * x * y)
+        * (x * x * x + x * y * z + z * x * y)
+    )
 
 
 def some_complex_irrational_f(x, y, z):
-    from pyaudi import exp, log, cos, sin, tan, sqrt, cbrt, cos, sin, tan, acos, asin, atan, cosh, sinh, tanh, acosh, asinh, atanh
+    from pyaudi import (
+        exp,
+        log,
+        cos,
+        sin,
+        tan,
+        sqrt,
+        cbrt,
+        cos,
+        sin,
+        tan,
+        acos,
+        asin,
+        atan,
+        cosh,
+        sinh,
+        tanh,
+        acosh,
+        asinh,
+        atanh,
+    )
     from pyaudi import abs as gd_abs
     from pyaudi import sin_and_cos, sinh_and_cosh
-    f = (x + y + z) / 10.
+
+    f = (x + y + z) / 10.0
     retval = exp(f) + log(f) + f**2 + sqrt(f) + cbrt(f) + cos(f) + sin(f)
     retval += tan(f) + acos(f) + asin(f) + atan(f) + cosh(f) + sinh(f)
     retval += tanh(f) + acosh(f) + asinh(f) + atanh(f)
@@ -25,10 +51,11 @@ class test_gdual_double(_ut.TestCase):
 
     def test_construction(self):
         from pyaudi import gdual_double as gdual
-        x = gdual(2., "x", 3)
-        c = gdual(-2.)
+
+        x = gdual(2.0, "x", 3)
+        c = gdual(-2.0)
         with self.assertRaises(ValueError):
-            x = gdual(2., "dx", 3)
+            x = gdual(2.0, "dx", 3)
         self.assertEqual(x.constant_cf, 2)
         self.assertEqual(x.find_cf([0]), 2)
         self.assertEqual(c.constant_cf, -2)
@@ -48,11 +75,12 @@ class test_gdual_double(_ut.TestCase):
         self.assertEqual(c.symbol_set, [])
         self.assertEqual(c.symbol_set_size, 0)
         with self.assertRaises(TypeError):
-            gdual([1.], "x", 2)
-            gdual([1.])
+            gdual([1.0], "x", 2)
+            gdual([1.0])
 
     def test_order_promotion(self):
         from pyaudi import gdual_double as gdual
+
         c = gdual(1)
         x = gdual(2, "x", 4)
         y = gdual(-2, "y", 2)
@@ -76,27 +104,30 @@ class test_gdual_double(_ut.TestCase):
 
     def test_addition(self):
         from pyaudi import gdual_double as gdual
+
         p1 = gdual(1)
         p2 = gdual(0, "x", 4)
         self.assertEqual(p1 + p2, p2 + p1)
         self.assertEqual(1 + p2, p2 + 1)
-        self.assertEqual(1. + p2, p2 + 1.)
+        self.assertEqual(1.0 + p2, p2 + 1.0)
 
     def test_subtraction(self):
         from pyaudi import gdual_double as gdual
+
         p1 = gdual(1)
         p2 = gdual(0, "x", 4)
         self.assertEqual(p1 - p1, gdual(0))
         self.assertEqual(p2 - p2, gdual(0))
-        self.assertEqual(p1 - p2, - (p2 - p1))
+        self.assertEqual(p1 - p2, -(p2 - p1))
         self.assertEqual(1 + p1 - p1, gdual(1))
         self.assertEqual(1 + p2 - p2, gdual(1))
-        self.assertEqual(1. + p1 - p1, gdual(1))
-        self.assertEqual(1. + p2 - p2, gdual(1))
+        self.assertEqual(1.0 + p1 - p1, gdual(1))
+        self.assertEqual(1.0 + p2 - p2, gdual(1))
         self.assertEqual((1 - p1) + (p1 + p2), 1 + p2)
 
     def test_multiplication(self):
         from pyaudi import gdual_double as gdual
+
         x = gdual(3, "x", 2)
         y = gdual(7, "y", 2)
         p1 = x + 3 * x * y + y * y
@@ -109,6 +140,7 @@ class test_gdual_double(_ut.TestCase):
 
     def test_division(self):
         from pyaudi import gdual_double as gdual
+
         x = gdual(0, "x", 2)
         y = gdual(1, "y", 2)
         p1 = 1 / (x + 2 * x * y + y * y)
@@ -121,18 +153,18 @@ class test_gdual_double(_ut.TestCase):
 
     def test_identities(self):
         from pyaudi import gdual_double as gdual
+
         x = gdual(2, "x", 3)
         y = gdual(3, "y", 3)
 
         p1 = x * x + y - x * x * x * x * y - y * x * x
         p2 = y * y - x + y * y * y * y * x - 2 * x
         self.assertEqual((x + y) * (x + y), x * x + y * y + 2 * x * y)
-        self.assertEqual((p1 + p2) * (p1 + p2), p1 *
-                         p1 + p2 * p2 + 2 * p1 * p2)
-        self.assertEqual(x * x * x * x - y * y * y * y,
-                         (x - y) * (x + y) * (x * x + y * y))
-        self.assertEqual(p1 * p1 * p1 * p1 - p2 * p2 * p2 * p2,
-                         (p1 - p2) * (p1 + p2) * (p1 * p1 + p2 * p2))
+        self.assertEqual((p1 + p2) * (p1 + p2), p1 * p1 + p2 * p2 + 2 * p1 * p2)
+        self.assertEqual(x * x * x * x - y * y * y * y, (x - y) * (x + y) * (x * x + y * y))
+        self.assertEqual(
+            p1 * p1 * p1 * p1 - p2 * p2 * p2 * p2, (p1 - p2) * (p1 + p2) * (p1 * p1 + p2 * p2)
+        )
         self.assertTrue(((p1 / p2) * (p2 / p1) - 1).is_zero(1e-12))
         self.assertTrue(((p1 / p2) * p2 - p1).is_zero(1e-12))
 
@@ -144,18 +176,18 @@ class test_gdual_double(_ut.TestCase):
         z = gdual(1, "z", 4)
         f = x * x * x * x * x + x * y * z * x * x + z * x * y * y * y
 
-        self.assertEqual(f.get_derivative([1, 1, 1]), 6.)
-        self.assertEqual(f.get_derivative([2, 1, 1]), 6.)
-        self.assertEqual(f.get_derivative([1, 2, 1]), 6.)
-        self.assertEqual(f.get_derivative([1, 1, 2]), 0.)
-        self.assertEqual(f.get_derivative([4, 0, 0]), 120.)
+        self.assertEqual(f.get_derivative([1, 1, 1]), 6.0)
+        self.assertEqual(f.get_derivative([2, 1, 1]), 6.0)
+        self.assertEqual(f.get_derivative([1, 2, 1]), 6.0)
+        self.assertEqual(f.get_derivative([1, 1, 2]), 0.0)
+        self.assertEqual(f.get_derivative([4, 0, 0]), 120.0)
         with self.assertRaises(ValueError):
             f.get_derivative([4, 1, 1])
 
         x = gdual(1, "x", 8)
         y = gdual(1, "y", 8)
         f = (x * y + 2 * x * x * y) / (1 + x + y)
-        self.assertEqual(f.get_derivative([1, 1]), 1.)
+        self.assertEqual(f.get_derivative([1, 1]), 1.0)
         self.assertAlmostEqual(f.get_derivative([2, 2]), 0, delta=1e-12)
         self.assertAlmostEqual(f.get_derivative([3, 3]), 0, delta=1e-12)
         self.assertAlmostEqual(f.get_derivative([4, 4]), 0, delta=1e-12)
@@ -166,16 +198,17 @@ class test_gdual_double(_ut.TestCase):
         z = gdual(1, "z", 4)
         f = x * x * x * x * x + x * y * z * x * x + z * x * y * y * y
         dictionary = {"dx": 1, "dy": 1, "dz": 1}
-        self.assertEqual(f.get_derivative(dictionary), 6.)
+        self.assertEqual(f.get_derivative(dictionary), 6.0)
         with self.assertRaises(ValueError):
             f.get_derivative([4, 1, 1])
             dictionary = {"dx": 4, "dy": 1, "dz": 1}
             f.get_derivative(dictionary)
         dictionary = {"dx": 1, "dr": 1, "dz": 1}
-        self.assertEqual(f.get_derivative(dictionary), 0.)
+        self.assertEqual(f.get_derivative(dictionary), 0.0)
 
     def test_integrate_partial(self):
         from pyaudi import gdual_double as gdual
+
         x = gdual(1, "x", 4)
         y = gdual(1, "y", 4)
         z = gdual(1, "z", 4)
@@ -190,6 +223,7 @@ class test_gdual_double(_ut.TestCase):
 
     def test_subs(self):
         from pyaudi import gdual_double as gdual
+
         x = gdual(1, "x", 1)
         y = gdual(-1, "y", 1)
         f = x * y * x / (x - y)  # -0.75*dx-0.5+0.25*dy
@@ -198,43 +232,54 @@ class test_gdual_double(_ut.TestCase):
         self.assertEqual(res2.constant_cf, -1.25)
         self.assertEqual(res2.constant_cf, -1.25)
         self.assertEqual(res2.get_derivative({"dy": 1}), 0.25)
-        self.assertEqual(res2.get_derivative({"dx": 1}), 0.)
+        self.assertEqual(res2.get_derivative({"dx": 1}), 0.0)
         self.assertEqual(res3.constant_cf, -0.25)
         self.assertEqual(res3.constant_cf, -0.25)
         self.assertEqual(res3.get_derivative({"dx": 1}), -0.75)
-        self.assertEqual(res3.get_derivative({"dy": 1}), 0.)
+        self.assertEqual(res3.get_derivative({"dy": 1}), 0.0)
 
         x = gdual(1, "x", 4)
         x = x**2
-        y = gdual(0., "y", 1)
+        y = gdual(0.0, "y", 1)
         newx = x.subs("dx", y)
-        self.assertEqual(newx, gdual(1, "y", 4)*gdual(1, "y", 4))
+        self.assertEqual(newx, gdual(1, "y", 4) * gdual(1, "y", 4))
         self.assertEqual(newx.order, 4)
-
 
     def test_trim(self):
         from pyaudi import gdual_double as gdual
+
         x = gdual(1e-4, "x", 1)
         self.assertEqual(x, x.trim(1e-5))
-        self.assertEqual(x.trim(1e-3), gdual(0,"x",1))
+        self.assertEqual(x.trim(1e-3), gdual(0, "x", 1))
 
     def test_extract_terms(self):
         from pyaudi import gdual_double as gdual
         from pyaudi import sin
+
         x = gdual(1e-4, "x", 3)
         sinx = sin(x)
-        self.assertEqual(sinx, sinx.extract_terms(0) + sinx.extract_terms(1)+ sinx.extract_terms(2)+ sinx.extract_terms(3))
-        self.assertEqual(x.trim(1e-3), gdual(0,"x",1))
+        self.assertEqual(
+            sinx,
+            sinx.extract_terms(0)
+            + sinx.extract_terms(1)
+            + sinx.extract_terms(2)
+            + sinx.extract_terms(3),
+        )
+        self.assertEqual(x.trim(1e-3), gdual(0, "x", 1))
 
     def test_serialization(self):
         from pyaudi import gdual_double as gdual
         import pickle as pk
+
         x = gdual(1, "x", 4)
         y = gdual(1, "y", 4)
         z = gdual(1, "z", 4)
-        f = (x * x * x + x * y * z + z * x * y) * (x * x * x + x * y * z + z * x * y) * \
-            (x * x * x + x * y * z + z * x * y) * \
+        f = (
             (x * x * x + x * y * z + z * x * y)
+            * (x * x * x + x * y * z + z * x * y)
+            * (x * x * x + x * y * z + z * x * y)
+            * (x * x * x + x * y * z + z * x * y)
+        )
         pk.dump(f, open("tmp.pk", "wb"))
         new_f = pk.load(open("tmp.pk", "rb"))
         self.assertEqual(f, new_f)
@@ -244,69 +289,67 @@ class test_gdual_double(_ut.TestCase):
 class test_function_calls(_ut.TestCase):
 
     def runTest(self):
-            self.test_exponentiation()
-            self.test_sqrt()
-            self.test_cbrt()
-            self.test_exp_log()
-            self.test_sin_and_cos()
-            self.test_tan()
-            self.test_sinh_and_cosh()
-            self.test_tanh()
-            self.test_inverse_functions()
-            self.test_abs()
+        self.test_exponentiation()
+        self.test_sqrt()
+        self.test_cbrt()
+        self.test_exp_log()
+        self.test_sin_and_cos()
+        self.test_tan()
+        self.test_sinh_and_cosh()
+        self.test_tanh()
+        self.test_inverse_functions()
+        self.test_abs()
 
     def test_exponentiation(self):
         from pyaudi import gdual_double as gdual
 
-        x = gdual(0., "x", 3)
-        y = gdual(0., "y", 3)
+        x = gdual(0.0, "x", 3)
+        y = gdual(0.0, "y", 3)
 
         p1 = x * x * y + x * y * x * x * x - 3 * y * y * y * y * x * y * x + 3.2
         self.assertEqual(p1**3, p1 * p1 * p1)
-        self.assertEqual(p1**3., p1 * p1 * p1)
-        self.assertTrue((p1**gdual(3) - p1 * p1 * p1).is_zero(1e-12))
-        self.assertTrue((p1**gdual(3.1) - p1**3.1).is_zero(1e-12))
+        self.assertEqual(p1**3.0, p1 * p1 * p1)
+        self.assertTrue((p1 ** gdual(3) - p1 * p1 * p1).is_zero(1e-12))
+        self.assertTrue((p1 ** gdual(3.1) - p1**3.1).is_zero(1e-12))
 
-        x = gdual(0., "x", 3)
-        y = gdual(0., "y", 3)
+        x = gdual(0.0, "x", 3)
+        y = gdual(0.0, "y", 3)
         p1 = x + y - 3 * x * y + y * y
         p2 = p1 - 3.5
-        self.assertTrue((3**gdual(3.2) - 3**3.2).is_zero(1e-12))
-        self.assertTrue((p2**3 - p2**3.).is_zero(1e-12))
+        self.assertTrue((3 ** gdual(3.2) - 3**3.2).is_zero(1e-12))
+        self.assertTrue((p2**3 - p2**3.0).is_zero(1e-12))
         self.assertTrue((p2**-1 - 1 / p2).is_zero(1e-12))
-        self.assertTrue((p2**-1. - 1 / p2).is_zero(1e-12))
-        self.assertTrue(((p1 + 3.5)**gdual(-1.1) -
-                         (p1 + 3.5)**-1.1).is_zero(1e-12))
+        self.assertTrue((p2**-1.0 - 1 / p2).is_zero(1e-12))
+        self.assertTrue(((p1 + 3.5) ** gdual(-1.1) - (p1 + 3.5) ** -1.1).is_zero(1e-12))
 
     def test_sqrt(self):
         from pyaudi import gdual_double as gdual
         from pyaudi import sqrt
+
         x = gdual(2.3, "x", 3)
         y = gdual(1.5, "y", 3)
 
-        p1 = x * x * y - x * y * x * x * x + 3 * \
-            y * y * y * y * x * y * x  # positive p0
-        p2 = x * x * y - x * y * x * x * x - 3 * y * \
-            y * y * y * x * y * x  # negative coefficient
+        p1 = x * x * y - x * y * x * x * x + 3 * y * y * y * y * x * y * x  # positive p0
+        p2 = x * x * y - x * y * x * x * x - 3 * y * y * y * y * x * y * x  # negative coefficient
         self.assertTrue((sqrt(p1) * sqrt(p1) - p1).is_zero(1e-12))
         self.assertTrue((sqrt(p2) * sqrt(p2) - p2).is_zero(1e-12))
 
     def test_cbrt(self):
         from pyaudi import gdual_double as gdual
         from pyaudi import cbrt
+
         x = gdual(2.3, "x", 3)
         y = gdual(1.5, "y", 3)
 
-        p1 = x * x * y - x * y * x * x * x + 3 * \
-            y * y * y * y * x * y * x  # positive p0
-        p2 = x * x * y - x * y * x * x * x - 3 * y * \
-            y * y * y * x * y * x  # negative coefficient
+        p1 = x * x * y - x * y * x * x * x + 3 * y * y * y * y * x * y * x  # positive p0
+        p2 = x * x * y - x * y * x * x * x - 3 * y * y * y * y * x * y * x  # negative coefficient
         self.assertTrue((cbrt(p1) * cbrt(p1) * cbrt(p1) - p1).is_zero(1e-12))
         self.assertTrue((cbrt(p2) * cbrt(p2) * cbrt(p2) - p2).is_zero(1e-12))
 
     def test_exp_log(self):
         from pyaudi import gdual_double as gdual
         from pyaudi import exp, log
+
         x = gdual(2.3, "x", 5)
         y = gdual(1.5, "y", 5)
 
@@ -316,20 +359,17 @@ class test_function_calls(_ut.TestCase):
     def test_sin_and_cos(self):
         from pyaudi import gdual_double as gdual
         from pyaudi import sin, cos, sin_and_cos
+
         x = gdual(2.3, "x", 8)
         y = gdual(1.5, "y", 8)
 
         p1 = x + y
 
         self.assertTrue((sin(2 * p1) - 2 * sin(p1) * cos(p1)).is_zero(1e-12))
-        self.assertTrue((cos(2 * p1) - 1 + 2 * sin(p1)
-                         * sin(p1)).is_zero(1e-12))
-        self.assertTrue((cos(2 * p1) + 1 - 2 * cos(p1)
-                         * cos(p1)).is_zero(1e-12))
-        self.assertTrue((cos(2 * p1) - cos(p1) * cos(p1) +
-                         sin(p1) * sin(p1)).is_zero(1e-12))
-        self.assertTrue((sin(p1) * sin(p1) + cos(p1)
-                         * cos(p1) - 1).is_zero(1e-12))
+        self.assertTrue((cos(2 * p1) - 1 + 2 * sin(p1) * sin(p1)).is_zero(1e-12))
+        self.assertTrue((cos(2 * p1) + 1 - 2 * cos(p1) * cos(p1)).is_zero(1e-12))
+        self.assertTrue((cos(2 * p1) - cos(p1) * cos(p1) + sin(p1) * sin(p1)).is_zero(1e-12))
+        self.assertTrue((sin(p1) * sin(p1) + cos(p1) * cos(p1) - 1).is_zero(1e-12))
 
         res = sin_and_cos(p1)
         self.assertTrue((res[0] - sin(p1)).is_zero(1e-12))
@@ -348,21 +388,17 @@ class test_function_calls(_ut.TestCase):
     def test_sinh_and_cosh(self):
         from pyaudi import gdual_double as gdual
         from pyaudi import sinh, cosh, sinh_and_cosh
+
         x = gdual(2.3, "x", 8)
         y = gdual(1.5, "y", 8)
 
         p1 = x + y
 
-        self.assertTrue((sinh(2 * p1) - 2 * sinh(p1)
-                         * cosh(p1)).is_zero(1e-12))
-        self.assertTrue((cosh(2 * p1) - 1 - 2 * sinh(p1)
-                         * sinh(p1)).is_zero(1e-12))
-        self.assertTrue((cosh(2 * p1) + 1 - 2 * cosh(p1)
-                         * cosh(p1)).is_zero(1e-12))
-        self.assertTrue((cosh(2 * p1) - cosh(p1) * cosh(p1) -
-                         sinh(p1) * sinh(p1)).is_zero(1e-12))
-        self.assertTrue((- sinh(p1) * sinh(p1) + cosh(p1)
-                         * cosh(p1) - 1).is_zero(1e-12))
+        self.assertTrue((sinh(2 * p1) - 2 * sinh(p1) * cosh(p1)).is_zero(1e-12))
+        self.assertTrue((cosh(2 * p1) - 1 - 2 * sinh(p1) * sinh(p1)).is_zero(1e-12))
+        self.assertTrue((cosh(2 * p1) + 1 - 2 * cosh(p1) * cosh(p1)).is_zero(1e-12))
+        self.assertTrue((cosh(2 * p1) - cosh(p1) * cosh(p1) - sinh(p1) * sinh(p1)).is_zero(1e-12))
+        self.assertTrue((-sinh(p1) * sinh(p1) + cosh(p1) * cosh(p1) - 1).is_zero(1e-12))
 
         res = sinh_and_cosh(p1)
         self.assertTrue((res[0] - sinh(p1)).is_zero(1e-12))
@@ -387,7 +423,7 @@ class test_function_calls(_ut.TestCase):
 
         x = gdual(1.1, "x", 6)
         y = gdual(1.2, "y", 6)
-        p1 = 1. / (x + y)
+        p1 = 1.0 / (x + y)
 
         self.assertTrue((cos(acos(p1)) - p1).is_zero(1e-12))
         self.assertTrue((acos(cos(p1)) - p1).is_zero(1e-12))
@@ -415,25 +451,26 @@ class test_function_calls(_ut.TestCase):
         y = gdual(1.2, "y", 6)
 
         self.assertEqual(x + y, gd_abs(x + y))
-        self.assertEqual(-(x + y), - gd_abs(x + y))
+        self.assertEqual(-(x + y), -gd_abs(x + y))
 
 
 class test_gdual_vdouble(_ut.TestCase):
 
     def runTest(self):
-            self.test_construction()
-            self.test_consistency()
-            self.test_consistency_functions()
-            self.test_trim()
-            self.test_extract_terms()
-            self.test_subs()
+        self.test_construction()
+        self.test_consistency()
+        self.test_consistency_functions()
+        self.test_trim()
+        self.test_extract_terms()
+        self.test_subs()
 
     def test_construction(self):
         from pyaudi import gdual_vdouble as gdual
-        x = gdual([2., 3.], "x", 3)
-        c = gdual([-2., -3])
+
+        x = gdual([2.0, 3.0], "x", 3)
+        c = gdual([-2.0, -3])
         with self.assertRaises(ValueError):
-            x = gdual([2., 3.], "dx", 3)
+            x = gdual([2.0, 3.0], "dx", 3)
         self.assertEqual(x.constant_cf, [2, 3])
         self.assertEqual(x.find_cf([0]), [2, 3])
         self.assertEqual(c.constant_cf, [-2, -3])
@@ -460,6 +497,7 @@ class test_gdual_vdouble(_ut.TestCase):
     def test_consistency(self):
         from pyaudi import gdual_vdouble as gdual_v
         from pyaudi import gdual_double as gdual_d
+
         x1 = gdual_d(1, "x", 4)
         y1 = gdual_d(0.1, "y", 4)
         z1 = gdual_d(-0.3, "z", 4)
@@ -480,17 +518,27 @@ class test_gdual_vdouble(_ut.TestCase):
             for dy in range(0, 4):
                 for dz in range(0, 4):
                     if dx + dy + dz <= 4:
-                        self.assertAlmostEqual(f1.get_derivative(
-                            [dx, dy, dz]), fv.get_derivative([dx, dy, dz])[0], delta=1e-12)
-                        self.assertAlmostEqual(f2.get_derivative(
-                            [dx, dy, dz]), fv.get_derivative([dx, dy, dz])[1], delta=1e-12)
-                        self.assertAlmostEqual(f3.get_derivative(
-                            [dx, dy, dz]), fv.get_derivative([dx, dy, dz])[2], delta=1e-12)
+                        self.assertAlmostEqual(
+                            f1.get_derivative([dx, dy, dz]),
+                            fv.get_derivative([dx, dy, dz])[0],
+                            delta=1e-12,
+                        )
+                        self.assertAlmostEqual(
+                            f2.get_derivative([dx, dy, dz]),
+                            fv.get_derivative([dx, dy, dz])[1],
+                            delta=1e-12,
+                        )
+                        self.assertAlmostEqual(
+                            f3.get_derivative([dx, dy, dz]),
+                            fv.get_derivative([dx, dy, dz])[2],
+                            delta=1e-12,
+                        )
 
     def test_consistency_functions(self):
         from pyaudi import gdual_vdouble as gdual_v
         from pyaudi import gdual_double as gdual_d
         from numpy import isnan, nan
+
         x1 = gdual_d(0.23, "x", 4)
         y1 = gdual_d(0.1, "y", 4)
         z1 = gdual_d(-0.3, "z", 4)
@@ -512,40 +560,55 @@ class test_gdual_vdouble(_ut.TestCase):
                 for dz in range(0, 4):
                     if dx + dy + dz <= 4:
                         if isnan(f1.get_derivative([dx, dy, dz])):
-                            self.assertTrue(
-                                isnan(fv.get_derivative([dx, dy, dz])[0]))
+                            self.assertTrue(isnan(fv.get_derivative([dx, dy, dz])[0]))
                         else:
-                            self.assertAlmostEqual(f1.get_derivative(
-                                [dx, dy, dz]), fv.get_derivative([dx, dy, dz])[0], delta=1e-12)
+                            self.assertAlmostEqual(
+                                f1.get_derivative([dx, dy, dz]),
+                                fv.get_derivative([dx, dy, dz])[0],
+                                delta=1e-12,
+                            )
                         if isnan(f2.get_derivative([dx, dy, dz])):
-                            self.assertTrue(
-                                isnan(fv.get_derivative([dx, dy, dz])[1]))
+                            self.assertTrue(isnan(fv.get_derivative([dx, dy, dz])[1]))
                         else:
-                            self.assertAlmostEqual(f2.get_derivative(
-                                [dx, dy, dz]), fv.get_derivative([dx, dy, dz])[1], delta=1e-12)
+                            self.assertAlmostEqual(
+                                f2.get_derivative([dx, dy, dz]),
+                                fv.get_derivative([dx, dy, dz])[1],
+                                delta=1e-12,
+                            )
                         if isnan(f3.get_derivative([dx, dy, dz])):
-                            self.assertTrue(
-                                isnan(fv.get_derivative([dx, dy, dz])[2]))
+                            self.assertTrue(isnan(fv.get_derivative([dx, dy, dz])[2]))
                         else:
-                            self.assertAlmostEqual(f3.get_derivative(
-                                [dx, dy, dz]), fv.get_derivative([dx, dy, dz])[2], delta=1e-12)
+                            self.assertAlmostEqual(
+                                f3.get_derivative([dx, dy, dz]),
+                                fv.get_derivative([dx, dy, dz])[2],
+                                delta=1e-12,
+                            )
 
     def test_trim(self):
         from pyaudi import gdual_vdouble as gdual
+
         x = gdual([1e-4, -1e-4], "x", 1)
         self.assertTrue(x == x.trim(1e-5))
-        self.assertTrue(x.trim(1e-3) == gdual([0, 0],"x",1))
+        self.assertTrue(x.trim(1e-3) == gdual([0, 0], "x", 1))
 
     def test_extract_terms(self):
         from pyaudi import gdual_vdouble as gdual
         from pyaudi import sin
+
         x = gdual([1e-4, -1e-4], "x", 3)
         sinx = sin(x)
-        self.assertTrue(sinx == sinx.extract_terms(0) + sinx.extract_terms(1)+ sinx.extract_terms(2)+ sinx.extract_terms(3))
-        self.assertTrue(x.trim(1e-3) == gdual([0, 0],"x",1))
+        self.assertTrue(
+            sinx
+            == sinx.extract_terms(0)
+            + sinx.extract_terms(1)
+            + sinx.extract_terms(2)
+            + sinx.extract_terms(3)
+        )
+        self.assertTrue(x.trim(1e-3) == gdual([0, 0], "x", 1))
 
     def test_subs(self):
         from pyaudi import gdual_vdouble as gdual
+
         x = gdual([1], "x", 1)
         y = gdual([-1], "y", 1)
         f = x * y * x / (x - y)  # -0.75*dx-0.5+0.25*dy
@@ -554,31 +617,31 @@ class test_gdual_vdouble(_ut.TestCase):
         self.assertEqual(res2.constant_cf, [-1.25])
         self.assertEqual(res2.constant_cf, [-1.25])
         self.assertEqual(res2.get_derivative({"dy": 1}), [0.25])
-        self.assertEqual(res2.get_derivative({"dx": 1}), [0.])
+        self.assertEqual(res2.get_derivative({"dx": 1}), [0.0])
         self.assertEqual(res3.constant_cf, [-0.25])
         self.assertEqual(res3.constant_cf, [-0.25])
         self.assertEqual(res3.get_derivative({"dx": 1}), [-0.75])
-        self.assertEqual(res3.get_derivative({"dy": 1}), [0.])
+        self.assertEqual(res3.get_derivative({"dy": 1}), [0.0])
 
         x = gdual([1], "x", 4)
         x = x**2
-        y = gdual([0.], "y", 1)
+        y = gdual([0.0], "y", 1)
         newx = x.subs("dx", y)
-        self.assertEqual(newx, gdual([1], "y", 4)*gdual([1], "y", 4))
+        self.assertEqual(newx, gdual([1], "y", 4) * gdual([1], "y", 4))
         self.assertEqual(newx.order, 4)
 
 
 class test_utilities(_ut.TestCase):
 
     def runTest(self):
-            self.test_map_inversion()
+        self.test_map_inversion()
 
     def test_map_inversion(self):
         from pyaudi import gdual_double as gdual
         from pyaudi import sin, exp, invert_map, cos
 
-        x = gdual(0., "x", 11)
-        f = 1./(1+exp(sin(x)+1./(x+1))) + x
+        x = gdual(0.0, "x", 11)
+        f = 1.0 / (1 + exp(sin(x) + 1.0 / (x + 1))) + x
         g = invert_map([f], False)[0]
         dx = g.evaluate({"dp0": 0.01})
         newf = f.evaluate({"dx": dx})
@@ -586,30 +649,32 @@ class test_utilities(_ut.TestCase):
 
         x = gdual(0, "x", 4)
         y = gdual(0, "y", 4)
-        f0 = 1./(1+exp(sin(x*y)+1./(x+1))) + x - y
-        f1 = 1./(1+exp(cos(x*y)+1./(y+1))) + x + y
+        f0 = 1.0 / (1 + exp(sin(x * y) + 1.0 / (x + 1))) + x - y
+        f1 = 1.0 / (1 + exp(cos(x * y) + 1.0 / (y + 1))) + x + y
         g0, g1 = invert_map([f0, f1], False)
-        dx = g0.evaluate({"dp0": 0.01, "dp1":-0.02})
-        dy = g1.evaluate({"dp0": 0.01, "dp1":-0.02})
-        newf0 = f0.evaluate({"dx": dx, "dy": dy}) 
+        dx = g0.evaluate({"dp0": 0.01, "dp1": -0.02})
+        dy = g1.evaluate({"dp0": 0.01, "dp1": -0.02})
+        newf0 = f0.evaluate({"dx": dx, "dy": dy})
         newf1 = f1.evaluate({"dx": dx, "dy": dy})
         self.assertAlmostEqual(newf0, f0.constant_cf + 0.01, delta=1e-6)
         self.assertAlmostEqual(newf1, f1.constant_cf - 0.02, delta=1e-6)
 
         # We test the API
-        g0, g1 = invert_map(map = [f0, f1], verbose = False)
-        g0, g1 = invert_map(map = [f0, f1])
+        g0, g1 = invert_map(map=[f0, f1], verbose=False)
+        g0, g1 = invert_map(map=[f0, f1])
         g0, g1 = invert_map([f0, f1])
+
 
 class test_numpy_integration(_ut.TestCase):
 
     def runTest(self):
-            self.test_function_methods()
-            self.test_numpy_calls()
+        self.test_function_methods()
+        self.test_numpy_calls()
 
     def test_function_methods(self):
         from pyaudi import gdual_double as gdual
-        from pyaudi import exp, log, sin ,cos
+        from pyaudi import exp, log, sin, cos
+
         x = gdual(0.5, "x", 11)
         self.assertEqual(exp(x), x.exp())
         self.assertEqual(log(x), x.log())
@@ -618,8 +683,9 @@ class test_numpy_integration(_ut.TestCase):
 
     def test_numpy_calls(self):
         from pyaudi import gdual_double as gdual
-        from pyaudi import exp, log, sin ,cos
+        from pyaudi import exp, log, sin, cos
         import numpy as np
+
         x = gdual(0.5, "x", 11)
         self.assertEqual(np.exp(x), x.exp())
         self.assertEqual(np.log(x), x.log())
@@ -735,7 +801,6 @@ class test_taylor_model(_ut.TestCase):
         self.assertTrue(taylor_model.map_equal(tm_xy.exp_point, exp))
         self.assertTrue(taylor_model.map_interval_equal(tm_xy.domain, dom))
 
-
     def test_construction_and_getters_identity(self):
         from pyaudi import taylor_model, int_d
         from pyaudi import gdual_double as gdual
@@ -830,13 +895,13 @@ class test_taylor_model(_ut.TestCase):
         tm_fx = taylor_model(x, rem, exp, dom)
 
         gx = -5
-        prod_ans = tm_fx + gx   # equivalent to tm_fx - 5
+        prod_ans = tm_fx + gx  # equivalent to tm_fx - 5
 
         exp_x = x - 5
         exp_ans = taylor_model(exp_x, rem, exp, dom)
 
         self.assertEqual(prod_ans, exp_ans)
-        
+
     def test_multiplication(self):
         from pyaudi import taylor_model, int_d
         from pyaudi import gdual_double as gdual
@@ -938,11 +1003,21 @@ class test_taylor_model(_ut.TestCase):
 
         # Expected answers (Table 4.2 p.95)
         exp_ans = [
-            (0.0, 1.4579384e-3), (-7.6733603e-5, 7.6733603e-5), (0.0, 4.0386107e-6),
-            (-2.1255845e-7, 2.1255845e-7), (0.0, 1.1187287e-8), (-5.8880459e-10, 5.8880459e-10),
-            (0.0, 3.0989715e-11), (-1.6310376e-12, 1.6310376e-12), (0.0, 8.5844087e-14),
-            (-4.5181098e-15, 4.5181098e-15), (0.0, 2.3779525e-16), (-1.2515539e-17, 1.2515539e-17),
-            (0.0, 6.5871262e-19), (-3.4669086e-20, 3.4669085e-20), (0.0, 1.8246887e-21)
+            (0.0, 1.4579384e-3),
+            (-7.6733603e-5, 7.6733603e-5),
+            (0.0, 4.0386107e-6),
+            (-2.1255845e-7, 2.1255845e-7),
+            (0.0, 1.1187287e-8),
+            (-5.8880459e-10, 5.8880459e-10),
+            (0.0, 3.0989715e-11),
+            (-1.6310376e-12, 1.6310376e-12),
+            (0.0, 8.5844087e-14),
+            (-4.5181098e-15, 4.5181098e-15),
+            (0.0, 2.3779525e-16),
+            (-1.2515539e-17, 1.2515539e-17),
+            (0.0, 6.5871262e-19),
+            (-3.4669086e-20, 3.4669085e-20),
+            (0.0, 1.8246887e-21),
         ]
 
         # Loop over orders
@@ -976,7 +1051,14 @@ class test_taylor_model(_ut.TestCase):
         self.assertAlmostEqual(tm_fx_2.get_bounds().upper, exp_bounds.upper, delta=1e-5)
 
         # Verify bound interval (Taylor model order)
-        exp_taymodorder_ans = [0.15145793, 0.15015346, 0.14987903, 0.14987542, 0.14987469, 0.14987468]
+        exp_taymodorder_ans = [
+            0.15145793,
+            0.15015346,
+            0.14987903,
+            0.14987542,
+            0.14987469,
+            0.14987468,
+        ]
 
         for order in range(5, 7):
             it = order - 1
@@ -987,18 +1069,19 @@ class test_taylor_model(_ut.TestCase):
             interval_size = float(T_fx.get_bounds().upper) - float(T_fx.get_bounds().lower)
             self.assertAlmostEqual(interval_size, exp_taymodorder_ans[it], delta=1e-7)
 
+
 class test_taylor_model_function_calls(_ut.TestCase):
 
     def runTest(self):
-            self.test_exponentiation()
-            self.test_sqrt()
-            self.test_exp_log()
-            self.test_sin_and_cos()
-            self.test_tan()
-            self.test_sinh_and_cosh()
-            self.test_tanh()
-            self.test_inverse_functions()
-            self.test_abs()
+        self.test_exponentiation()
+        self.test_sqrt()
+        self.test_exp_log()
+        self.test_sin_and_cos()
+        self.test_tan()
+        self.test_sinh_and_cosh()
+        self.test_tanh()
+        self.test_inverse_functions()
+        self.test_abs()
 
     def test_exponentiation(self):
         from pyaudi import taylor_model, gdual_double as gdual, int_d
@@ -1007,19 +1090,23 @@ class test_taylor_model_function_calls(_ut.TestCase):
         dom = {"x": int_d(1.0, 3.0), "y": int_d(1.0, 3.0)}
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 3), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 3), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 3), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 3), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         test1 = y * x * x * x
         temp = x * test1
         p1 = x * x * y + x * y * x * x * x + 3 * y * y * y * y * x * y * x + 3.2
         self.assertEqual(p1**3, p1 * p1 * p1)
-        self.assertEqual(p1**3., p1 * p1 * p1)
+        self.assertEqual(p1**3.0, p1 * p1 * p1)
         self.assertTrue((p1**3 - p1 * p1 * p1).tpol == gdual(0.0, "irrelevant", 0))
-        self.assertTrue((p1**3. - p1 * p1 * p1).tpol == gdual(0.0, "irrelevant", 0))
+        self.assertTrue((p1**3.0 - p1 * p1 * p1).tpol == gdual(0.0, "irrelevant", 0))
 
         p2 = x + y + 3 * x * y + y * y + 3.5
-        self.assertTrue((p2**3 - p2**3.).tpol == gdual(0.0, "irrelevant", 0))
+        self.assertTrue((p2**3 - p2**3.0).tpol == gdual(0.0, "irrelevant", 0))
         self.assertTrue((p2**-1 - 1 / p2).tpol == gdual(0.0, "irrelevant", 0))
 
     def test_sqrt(self):
@@ -1027,35 +1114,61 @@ class test_taylor_model_function_calls(_ut.TestCase):
 
         domain_size = 0.2
         exp_points = {"x": 0.0, "y": 0.5}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 3), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 3), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 3), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 3), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = x * x * y + x * y * x * x * x + 3 * y * y * y * y * x * y * x + 1
         p2 = x * x * y + x * y * x * x * x - 3 * y * y * y * y * x * y * x + 1
 
         test1 = sqrt(p1) * sqrt(p1)
         test2 = sqrt(p2) * sqrt(p2)
-        self.assertTrue((test1.tpol - p1.tpol).trim(1e-16) == gdual(0.0, "irrelevant", 0) and taylor_model.map_equal(test1.exp_point, p1.exp_point) and taylor_model.map_interval_equal(test1.domain, p1.domain))
-        self.assertTrue((test1.tpol - p1.tpol).trim(1e-16) == gdual(0.0, "irrelevant", 0) and taylor_model.map_equal(test2.exp_point, p2.exp_point) and taylor_model.map_interval_equal(test2.domain, p2.domain))
+        self.assertTrue(
+            (test1.tpol - p1.tpol).trim(1e-16) == gdual(0.0, "irrelevant", 0)
+            and taylor_model.map_equal(test1.exp_point, p1.exp_point)
+            and taylor_model.map_interval_equal(test1.domain, p1.domain)
+        )
+        self.assertTrue(
+            (test1.tpol - p1.tpol).trim(1e-16) == gdual(0.0, "irrelevant", 0)
+            and taylor_model.map_equal(test2.exp_point, p2.exp_point)
+            and taylor_model.map_interval_equal(test2.domain, p2.domain)
+        )
 
     def test_exp_log(self):
         from pyaudi import taylor_model, gdual_double as gdual, int_d, exp, log
 
         domain_size = 0.2
         exp_points = {"x": 0.3, "y": 0.2}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 3), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 3), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 3), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 3), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = x * x * y - x * y * x * x * x + 3 * y * y * y * y * x * y * x + 1
 
         test1 = exp(log(p1))
-        self.assertTrue((test1.tpol - p1.tpol).trim(1e-16) == gdual(0.0, "irrelevant", 0) and taylor_model.map_equal(test1.exp_point, p1.exp_point) and taylor_model.map_interval_equal(test1.domain, p1.domain))
+        self.assertTrue(
+            (test1.tpol - p1.tpol).trim(1e-16) == gdual(0.0, "irrelevant", 0)
+            and taylor_model.map_equal(test1.exp_point, p1.exp_point)
+            and taylor_model.map_interval_equal(test1.domain, p1.domain)
+        )
 
     def test_sin_and_cos(self):
         from pyaudi import taylor_model, gdual_double as gdual, int_d, sin, cos, sin_and_cos
@@ -1064,8 +1177,12 @@ class test_taylor_model_function_calls(_ut.TestCase):
         dom = {"x": int_d(2.0, 3.0), "y": int_d(1.0, 2.0)}
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 8), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 8), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 8), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 8), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = x + y
 
@@ -1098,11 +1215,18 @@ class test_taylor_model_function_calls(_ut.TestCase):
 
         domain_size = 0.2
         exp_points = {"x": 2.3, "y": 1.5}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 10), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 10), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 10), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 10), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = x + y
         test1, test2 = tan(p1), sin(p1) / cos(p1)
@@ -1117,11 +1241,18 @@ class test_taylor_model_function_calls(_ut.TestCase):
 
         domain_size = 0.2
         exp_points = {"x": 2.3, "y": 1.5}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 8), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 8), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 8), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 8), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = x + y
 
@@ -1130,7 +1261,10 @@ class test_taylor_model_function_calls(_ut.TestCase):
             (cosh(2 * p1), 1 + 2 * sinh(p1) * sinh(p1)),
             (cosh(2 * p1), 2 * cosh(p1) * cosh(p1) - 1),
             (cosh(2 * p1), cosh(p1) * cosh(p1) + sinh(p1) * sinh(p1)),
-            (cosh(p1) * cosh(p1) - sinh(p1) * sinh(p1), taylor_model.identity(rem, exp_points, dom)),
+            (
+                cosh(p1) * cosh(p1) - sinh(p1) * sinh(p1),
+                taylor_model.identity(rem, exp_points, dom),
+            ),
         ]
 
         # Lower precicision than expected: 1e-12 instead of 1e-16
@@ -1155,11 +1289,18 @@ class test_taylor_model_function_calls(_ut.TestCase):
 
         domain_size = 0.2
         exp_points = {"x": 2.3, "y": 1.5}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 10), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 10), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 10), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 10), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = x + y
         test1, test2 = tanh(p1), sinh(p1) / cosh(p1)
@@ -1168,24 +1309,40 @@ class test_taylor_model_function_calls(_ut.TestCase):
             and taylor_model.map_equal(test1.exp_point, test2.exp_point)
             and taylor_model.map_interval_equal(test1.domain, test2.domain)
         )
+
     def test_inverse_functions(self):
         from pyaudi import (
             taylor_model,
             gdual_double as gdual,
             int_d,
-            sinh, cosh, tanh,
-            asinh, acosh, atanh,
-            sin, cos, tan,
-            asin, acos, atan,
+            sinh,
+            cosh,
+            tanh,
+            asinh,
+            acosh,
+            atanh,
+            sin,
+            cos,
+            tan,
+            asin,
+            acos,
+            atan,
         )
 
         domain_size = 0.1
         exp_points = {"x": 1.2, "y": 1.3}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 6), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 6), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 6), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 6), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = 1.0 / (x + y)
 
@@ -1205,11 +1362,18 @@ class test_taylor_model_function_calls(_ut.TestCase):
             )
 
         exp_points = {"x": 1.1, "y": 1.2}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 6), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 6), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 6), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 6), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = 1.0 / (x + y) + 10.0
         test_pairs_2 = [
@@ -1226,11 +1390,18 @@ class test_taylor_model_function_calls(_ut.TestCase):
             )
 
         exp_points = {"x": 2.0, "y": 2.0}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 6), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 6), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 6), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 6), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p1 = 1.0 / (x + y)
         test_pairs_3 = [
@@ -1251,11 +1422,18 @@ class test_taylor_model_function_calls(_ut.TestCase):
 
         domain_size = 0.2
         exp_points = {"x": 1.1, "y": 1.2}
-        dom = {"x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size), "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size)}
+        dom = {
+            "x": int_d(exp_points["x"] - domain_size, exp_points["x"] + domain_size),
+            "y": int_d(exp_points["y"] - domain_size, exp_points["y"] + domain_size),
+        }
         rem = int_d(0.0, 0.0)
 
-        x = taylor_model(gdual(exp_points["x"], "x", 6), rem, {"x": exp_points["x"]}, {"x": dom["x"]})
-        y = taylor_model(gdual(exp_points["y"], "y", 6), rem, {"y": exp_points["y"]}, {"y": dom["y"]})
+        x = taylor_model(
+            gdual(exp_points["x"], "x", 6), rem, {"x": exp_points["x"]}, {"x": dom["x"]}
+        )
+        y = taylor_model(
+            gdual(exp_points["y"], "y", 6), rem, {"y": exp_points["y"]}, {"y": dom["y"]}
+        )
 
         p = x + y
 
@@ -1275,6 +1453,67 @@ class test_taylor_model_function_calls(_ut.TestCase):
             and taylor_model.map_interval_equal(test1.domain, test2.domain)
         )
 
+    def test_integrate(self):
+
+        # The expected results follow from a simple example whose answer can be
+        # verified manually.
+        # We take f(x) = x + x^2, expanded at x_0 = 0, with an order 2 Taylor
+        # polynomial on the domain [0, 1].
+        # Given the definition of the antiderivative operation in Makino (1998),
+        # p. 108, one can derive that the integrated Taylor model should be 0,
+        # with remainder bound [0, 1].
+
+        from pyaudi import gdual_double as gdual
+        from pyaudi import taylor_model, int_d
+
+        var = "x"
+        order = 2
+        rem = int_d(0.0, 0.0)
+        exp = {var: 0.0}
+        dom = {var: int_d(0.0, 1.0)}
+
+        x = gdual(exp[var], var, order)
+
+        # Taylor integration
+        tm_x = taylor_model(x, rem, exp, dom)
+        f_tm_x = tm_x**2 + tm_x
+        f_tm_x_integrated = f_tm_x.integral(var)
+
+        x_expected = gdual(exp[var], var, 0)
+        rem_expected = int_d(0.0, 1.0)
+        tm_expected = taylor_model(x_expected, rem_expected, exp, dom)
+
+        self.assertTrue(f_tm_x_integrated == tm_expected)
+
+    def test_set_operations(self):
+        from pyaudi import gdual_double as gdual
+        from pyaudi import taylor_model, int_d
+
+        var = "x"
+        order = 2
+        rem = int_d(0.0, 0.0)
+        exp = {var: 1.0}
+        dom = {var: int_d(1.0, 2.0)}
+
+        x = gdual(exp[var], var, order)
+
+        # Taylor model construction
+        tm_x = taylor_model(x, rem, exp, dom)
+        f_tm_x = tm_x**2 + tm_x
+
+        test_value = 2.5
+        is_elem = f_tm_x.is_elem(test_value)
+        self.assertTrue(is_elem is True)
+
+        test_value2 = 6.0
+        is_elem2 = f_tm_x.is_elem(test_value2)
+        self.assertTrue(is_elem2 is True)
+
+        test_value3 = 7.0
+        is_elem3 = f_tm_x.is_elem(test_value3)
+        self.assertTrue(is_elem3 is False)
+
+
 def run_test_suite():
     """Run the full test suite.
     This function must raise an exception if at least one test fails.
@@ -1288,10 +1527,8 @@ def run_test_suite():
     suite.addTest(test_taylor_model())
     suite.addTest(test_taylor_model_function_calls())
 
-
     test_result = _ut.TextTestRunner(verbosity=2).run(suite)
     if len(test_result.failures) > 0 or len(test_result.errors) > 0:
         retval = 1
     if retval != 0:
-        raise RuntimeError('One or more tests failed.')
-
+        raise RuntimeError("One or more tests failed.")

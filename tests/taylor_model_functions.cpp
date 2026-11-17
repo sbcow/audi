@@ -55,11 +55,15 @@ BOOST_AUTO_TEST_CASE(exponentiation)
         audi::gdual<double> f_xy = x * x * y + x * y * x * x * x - 3 * y * y * y * y * x * y * x + 3.2;
         audi::taylor_model tm_xy(f_xy, rem, exp, dom);
 
-        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 0), audi::taylor_model::identity(tm_xy.get_rem(), tm_xy.get_exp(), tm_xy.get_dom())); // calls pow(audi::gdual<double>, int)
-        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 1), tm_xy); // calls pow(audi::gdual<double>, int)
-        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 3), tm_xy * tm_xy * tm_xy); // calls pow(audi::gdual<double>, int)
-        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 3.), tm_xy * tm_xy * tm_xy); // calls pow(audi::gdual<double>, double) (with a positive integer exponent)
-        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 3./2.), audi::pow(tm_xy * tm_xy * tm_xy, 1.0/2.0));
+        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 0),
+                          audi::taylor_model::identity(tm_xy.get_rem(), tm_xy.get_exp(),
+                                                       tm_xy.get_dom())); // calls pow(audi::gdual<double>, int)
+        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 1), tm_xy);                    // calls pow(audi::gdual<double>, int)
+        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 3), tm_xy * tm_xy * tm_xy);    // calls pow(audi::gdual<double>, int)
+        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 3.),
+                          tm_xy * tm_xy
+                              * tm_xy); // calls pow(audi::gdual<double>, double) (with a positive integer exponent)
+        BOOST_CHECK_EQUAL(audi::pow(tm_xy, 3. / 2.), audi::pow(tm_xy * tm_xy * tm_xy, 1.0 / 2.0));
     }
 
     {
@@ -462,11 +466,14 @@ BOOST_AUTO_TEST_CASE(inverse_hyperbolic_sine)
 BOOST_AUTO_TEST_CASE(arcsine_derivative)
 {
     int_d a = int_d(0.0, 0.5);
-    BOOST_CHECK_EQUAL(
-        audi::taylor_model::interval_equal(audi::asin_derivative(a, 0), boost::numeric::asin(a)), true);
-    BOOST_CHECK_EQUAL(audi::taylor_model::interval_equal(audi::asin_derivative(a, 1), int_d(1.0) / boost::numeric::sqrt(int_d(1.0) - a * a)), true);
+    BOOST_CHECK_EQUAL(audi::taylor_model::interval_equal(audi::asin_derivative(a, 0), boost::numeric::asin(a)), true);
+    BOOST_CHECK_EQUAL(audi::taylor_model::interval_equal(audi::asin_derivative(a, 1),
+                                                         int_d(1.0) / boost::numeric::sqrt(int_d(1.0) - a * a)),
+                      true);
     BOOST_CHECK_EQUAL(audi::taylor_model::interval_equal(audi::asin_derivative(a, 2),
-                a * boost::numeric::pow(int_d(1.0) - a * a, 2) / boost::numeric::pow(int_d(1.0) - a * a, 3)), true);
+                                                         a * boost::numeric::pow(int_d(1.0) - a * a, 2)
+                                                             / boost::numeric::pow(int_d(1.0) - a * a, 3)),
+                      true);
 }
 
 BOOST_AUTO_TEST_CASE(inverse_sine)
@@ -624,3 +631,53 @@ BOOST_AUTO_TEST_CASE(absolute_value)
         BOOST_CHECK_EQUAL(tm_xy, audi::abs(tm_xy));
     }
 }
+
+// BOOST_AUTO_TEST_CASE(integral)
+// {
+//     unsigned int order = 5;
+//     // Case f_0 > 0
+//     {
+//         int_d rem(0.0, 0.0);
+//         double domain_size = 0.2;
+//         var_map_d exp = {{"x", 2.3}, {"y", 1.5}};
+//         var_map_i dom = {{"x", int_d(exp.find("x")->second - domain_size, exp.find("x")->second + domain_size)},
+//                          {"y", int_d(exp.find("y")->second - domain_size, exp.find("y")->second + domain_size)}};
+//         audi::gdual<double> x(exp.find("x")->second, "x", order);
+//         audi::gdual<double> y(exp.find("y")->second, "y", order);
+//
+//         auto f_xy = x + y;
+//         audi::taylor_model tm_xy(f_xy, rem, exp, dom);
+//         audi::taylor_model intgrtd_tm = audi::integrate(tm_xy, 'x')
+//         BOOST_CHECK_EQUAL(tm_xy, audi::abs(tm_xy));
+//     }
+//
+//     // Case f_0 < 0
+//     {
+//         int_d rem(0.0, 0.0);
+//         double domain_size = 0.2;
+//         var_map_d exp = {{"x", -2.3}, {"y", 1.5}};
+//         var_map_i dom = {{"x", int_d(exp.find("x")->second - domain_size, exp.find("x")->second + domain_size)},
+//                          {"y", int_d(exp.find("y")->second - domain_size, exp.find("y")->second + domain_size)}};
+//         audi::gdual<double> x(exp.find("x")->second, "x", order);
+//         audi::gdual<double> y(exp.find("y")->second, "y", order);
+//
+//         auto f_xy = x + y;
+//         audi::taylor_model tm_xy(f_xy, rem, exp, dom);
+//         BOOST_CHECK_EQUAL(-tm_xy, audi::abs(tm_xy));
+//     }
+//
+//     // Case f_0 == 0
+//     {
+//         int_d rem(0.0, 0.0);
+//         double domain_size = 0.2;
+//         var_map_d exp = {{"x", -2.3}, {"y", 2.3}};
+//         var_map_i dom = {{"x", int_d(exp.find("x")->second - domain_size, exp.find("x")->second + domain_size)},
+//                          {"y", int_d(exp.find("y")->second - domain_size, exp.find("y")->second + domain_size)}};
+//         audi::gdual<double> x(exp.find("x")->second, "x", order);
+//         audi::gdual<double> y(exp.find("y")->second, "y", order);
+//
+//         auto f_xy = x + y;
+//         audi::taylor_model tm_xy(f_xy, rem, exp, dom);
+//         BOOST_CHECK_EQUAL(tm_xy, audi::abs(tm_xy));
+//     }
+// }
