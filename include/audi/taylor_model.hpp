@@ -29,11 +29,11 @@
 #include <boost/numeric/interval.hpp>
 #include <boost/numeric/interval/utility.hpp>
 #include <cassert>
+#include <map>
 #include <optional>
 #include <ranges>
 #include <unordered_map>
 #include <unordered_set>
-#include <map>
 
 #include <audi/back_compatibility.hpp>
 #include <audi/detail/overloads.hpp>            //for audi::abs
@@ -970,41 +970,89 @@ public:
      *
      * @return integrated taylor model
      */
-    audi::taylor_model integrate(audi::taylor_model tm)
+    audi::taylor_model integrate(const audi::taylor_model &tm) const
     {
 
         // If variable doesn't exist yet, add it including exp point and domain
-        std::vector<std::string> symbs = m_tpol.get_symbol_set();
         std::vector<std::string> vars = tm.get_tpol().get_symbol_set();
-        // std::cout << "vars: " << vars[0] << std::endl;
-        // std::cout << "varssize: " << vars.size() << std::endl;
         if (vars.size() != 1) {
             throw std::runtime_error("Expected exactly one symbol");
         }
         std::string var = vars[0];
-        // std::cout << "var: " << var << std::endl;
 
+        audi::taylor_model self = *this;
+
+        std::vector<std::string> symbs = self.m_tpol.get_symbol_set();
         if (std::find(symbs.begin(), symbs.end(), var) == symbs.end()) {
-            extend_symbol_set(vars, tm.get_exp(), tm.get_dom());
+            self.extend_symbol_set(vars, tm.get_exp(), tm.get_dom());
         }
 
-        audi::gdual<double> nth_order_tpol = m_tpol.extract_terms(m_tpol.get_order());
-        std::cout << "nth_order_tpol: " << nth_order_tpol << std::endl;
+        audi::gdual<double> nth_order_tpol = self.m_tpol.extract_terms(m_tpol.get_order());
         audi::gdual<double> nm1_tpol(0.0);
-        for (unsigned int i = 0; i < m_tpol.get_order(); ++i) {
-            nm1_tpol += m_tpol.extract_terms(i);
+        for (unsigned int i = 0; i < self.m_tpol.get_order(); ++i) {
+            nm1_tpol += self.m_tpol.extract_terms(i);
         }
-        nm1_tpol = audi::get_increased_order(nm1_tpol, m_tpol.get_order());
+        nm1_tpol = audi::get_increased_order(nm1_tpol, self.m_tpol.get_order());
 
-        // std::cout << "nm1_tpol: " << nm1_tpol << std::endl;
         audi::gdual<double> intgrtd_tpol = nm1_tpol.integrate(var);
-        // std::cout << "intgrtd_tpol: "<< intgrtd_tpol << std::endl;
-        int_d nth_order_bounds = audi::taylor_model::get_bounds(nth_order_tpol, m_exp, m_domain);
-        std::cout << "nth_order_bounds: " << nth_order_bounds.lower() << ", " << nth_order_bounds.upper() << std::endl;
-        int_d total_rem_bound = (nth_order_bounds + m_rem) * m_domain[var];
-        std::cout << "total_rem_bound: " << total_rem_bound.lower() << ", " << total_rem_bound.upper() << std::endl;
+        int_d nth_order_bounds = audi::taylor_model::get_bounds(nth_order_tpol, self.m_exp, self.m_domain);
+        int_d total_rem_bound
+            = (nth_order_bounds + self.m_rem) * (self.m_domain.at(var) - self.m_domain.at(var).lower());
 
-        return audi::taylor_model(intgrtd_tpol, total_rem_bound, m_exp, m_domain);
+        std::vector<std::string> output_symbols = intgrtd_tpol.get_symbol_set();
+
+        var_map_d output_exp = trim_map(output_symbols, self.m_exp);
+        var_map_i output_domain = trim_map(output_symbols, self.m_domain);
+
+        return audi::taylor_model(intgrtd_tpol, total_rem_bound, output_exp, output_domain);
+    }
+
+    /// Substitute a variable with a value
+    /**
+     * Substitutes the variable \p sym with the value \p val, removing it from the
+     * Taylor model. The value must lie within the domain of \p sym. The expansion
+     * point and domain of \p sym are removed, and the number of dimensions is
+     * reduced by one.
+     *
+     * @tparam T Type of the value to substitute. Must be a type accepted by the
+     *           polynomial substitution and by boost::numeric::in with the domain
+     *           interval of \p sym.
+     *
+     * @param sym Name of the variable to substitute. Must be a variable of this
+     *            Taylor model.
+     * @param val Value substituted for \p sym. Must lie within the domain of \p sym.
+     *
+     * @return A new Taylor model in the remaining variables, with the same
+     *         remainder bound as this Taylor model.
+     *
+     * @throws std::runtime_error if \p val is not within the domain of \p sym.
+     * @throws unspecified any exception thrown by:
+     * - obake::subs,
+     * - check_input_validity() on the resulting Taylor model.
+     */
+    template <typename T>
+    audi::taylor_model subs(const std::string &sym, const T &val) const
+    {
+        std::string diff_sym = "d" + sym;
+
+        audi::gdual<double> gd_val(static_cast<double>(val));
+
+        // Subs of gdual
+        audi::gdual<double> tpol = m_tpol.subs(diff_sym, gd_val);
+
+        // Check if value is part of valid domain
+        if (!boost::numeric::in(val, m_domain.at(sym))) {
+            throw std::runtime_error("The value for substitution is not within the valid domain, and therefore cannot "
+                                     "be substituted 'validly'.");
+        }
+
+        // Have to remove expansion point and domain of substituted variable
+        var_map_d exp = m_exp;
+        exp.erase(sym);
+        var_map_i domain = m_domain;
+        domain.erase(sym);
+
+        return audi::taylor_model(tpol, m_rem, exp, domain);
     }
 
     /////////////////////

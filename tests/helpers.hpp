@@ -70,7 +70,7 @@ inline bool EPSILON_COMPARE(const audi::taylor_model &d1, const audi::taylor_mod
     }
     audi::taylor_model::map_interval_equal(d1.get_dom(), d2.get_dom(), epsilon);
     audi::taylor_model::map_equal(d1.get_exp(), d2.get_exp(), epsilon);
-    
+
     return true;
 }
 

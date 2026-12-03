@@ -164,10 +164,15 @@ py::class_<gdual<T>> expose_gdual(const py::module &m, std::string type)
                   "Substitutes a symbol with a value (does not remove symbol from symbol set)")
               .def(
                   "subs", [](gdual<T> &gd, const std::string &sym, const gdual<T> &in) { return gd.subs(sym, in); },
-                  "Substitutes a symbol with a gdual");
+                  "Substitutes a symbol with a gdual")
+              .def_static(
+                  "save", [](const audi::gdual<double> &gd, const std::string &file) { audi::save(gd, file); },
+                  py::arg("gd"), py::arg("file"), "Save a gdual to a JSON file")
+              .def_static("load", &audi::load_gdual<double>, py::arg("file"), "Load a gdual from a JSON file");
 
     // Functions exposed as members of gduals so that numpy arithmetics (for example np.exp(x)) would also work
-    // with gduals. We provide both arc- and a- inverse nomenclature as to be consistent to both numpy and our previous naming
+    // with gduals. We provide both arc- and a- inverse nomenclature as to be consistent to both numpy and our
+    // previous naming
     th.def(
           "exp", [](const gdual<T> &d) { return exp(d); }, "Exponential.")
         .def(
@@ -224,8 +229,7 @@ py::class_<gdual<T>> expose_gdual(const py::module &m, std::string type)
             "log1p", [](const gdual<T> &d) { return log(d + 1.0); }, "log(x)+1, inverse of expm1")
         .def(
             "expm1", [](const gdual<T> &d) { return exp(d) - 1.0; }, "exp(x) - 1, inverse of log1p")
-        .def(
-            "erfc", [](const gdual<T> &d) { return 1.0 - erf(d); }, "Error Function Complement");
+        .def("erfc", [](const gdual<T> &d) { return 1.0 - erf(d); }, "Error Function Complement");
     return th;
 }
 } // namespace pyaudi

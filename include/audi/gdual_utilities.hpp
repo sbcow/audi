@@ -26,10 +26,9 @@
 #ifndef AUDI_GD_UTILS_HPP
 #define AUDI_GD_UTILS_HPP
 
+#include <audi/gdual.hpp>
 #include <boost/numeric/interval.hpp>
 #include <boost/numeric/interval/utility.hpp>
-#include <unordered_map>
-#include <audi/gdual.hpp>
 
 /// Root namespace for AuDi symbols
 namespace audi
@@ -56,6 +55,7 @@ static audi::gdual<T> get_increased_order(const audi::gdual<T> &poly, unsigned i
     // Substitute poly into temp
     return temp.subs("dtemp", poly);
 }
+
 
 } // end of namespace audi
 

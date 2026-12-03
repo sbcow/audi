@@ -27,7 +27,6 @@
 #define AUDI_IO_HPP
 
 #include <algorithm>
-#include <initializer_list>
 #include <iostream>
 #include <iterator>
 #include <map>
@@ -36,6 +35,12 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <cctype>
+#include <cstdlib>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <limits>
 
 #include <audi/exceptions.hpp>
 
@@ -217,6 +222,198 @@ inline void print(const Args &... args)
 {
     stream(std::cout, args...);
 }
+
+// Writes the polynomial to `filename`:
+// {"variables": ["x"], "order": 4, "terms": [{"coeff": 2.5, "exp": {}}, {"coeff": 0.75, "exp": {"x": 1}}, ...]}
+template <typename T>
+void save(const audi::gdual<T> &poly, const std::string &filename)
+{
+    std::ofstream f(filename);
+    if (!f) throw std::runtime_error("cannot open file for writing: " + filename);
+    f << std::setprecision(std::numeric_limits<double>::max_digits10);
+
+    auto vars = poly.get_symbol_set();
+    std::sort(vars.begin(), vars.end());
+
+    f << "{\n  \"variables\": [";
+    for (std::size_t i = 0; i < vars.size(); ++i)
+        f << (i ? ", " : "") << '"' << vars[i] << '"';
+    f << "],\n  \"order\": " << poly.get_order() << ",\n  \"terms\": [\n";
+
+    std::vector<unsigned int> e(vars.size(), 0);
+    bool first = true;
+    std::function<void(std::size_t, unsigned int)> rec = [&](std::size_t i, unsigned int left) {
+        if (i == vars.size()) {
+            const T c = poly.find_cf(e);
+            if (c == T(0)) return;
+            f << (first ? "" : ",\n") << "    {\"coeff\": " << static_cast<double>(c) << ", \"exp\": {";
+            bool first_exp = true;
+            for (std::size_t j = 0; j < vars.size(); ++j) {
+                if (e[j] == 0) continue;
+                f << (first_exp ? "" : ", ") << '"' << vars[j] << "\": " << e[j];
+                first_exp = false;
+            }
+            f << "}}";
+            first = false;
+            return;
+        }
+        for (unsigned int k = 0; k <= left; ++k) {
+            e[i] = k;
+            rec(i + 1, left - k);
+        }
+        e[i] = 0;
+    };
+    rec(0, poly.get_order());
+
+    f << "\n  ]\n}\n";
+    if (!f) throw std::runtime_error("error writing file: " + filename);
+}
+
+// Minimal reader for the subset of JSON that save() writes.
+struct json_reader {
+    const std::string &s;
+    std::size_t p = 0;
+
+    explicit json_reader(const std::string &text) : s(text) {}
+
+    [[noreturn]] void fail(const std::string &msg) const
+    {
+        throw std::runtime_error("gdual load: " + msg + " (at byte " + std::to_string(p) + ")");
+    }
+    void ws()
+    {
+        while (p < s.size() && std::isspace(static_cast<unsigned char>(s[p])))
+            ++p;
+    }
+    bool next_is(char c)
+    {
+        ws();
+        return p < s.size() && s[p] == c;
+    }
+    void expect(char c)
+    {
+        if (!next_is(c)) fail(std::string("expected '") + c + "'");
+        ++p;
+    }
+    std::string str()
+    {
+        expect('"');
+        std::string out;
+        while (p < s.size() && s[p] != '"')
+            out += s[p++];
+        expect('"');
+        return out;
+    }
+    double num()
+    {
+        ws();
+        char *end = nullptr;
+        const double v = std::strtod(s.c_str() + p, &end);
+        if (end == s.c_str() + p) fail("expected a number");
+        p = static_cast<std::size_t>(end - s.c_str());
+        return v;
+    }
+    // Calls f(key) for each key; f must consume the value.
+    template <class F>
+    void object(F f)
+    {
+        expect('{');
+        if (next_is('}')) {
+            ++p;
+            return;
+        }
+        for (;;) {
+            const std::string key = str();
+            expect(':');
+            f(key);
+            if (!next_is(',')) break;
+            ++p;
+        }
+        expect('}');
+    }
+    // Calls f() for each element; f must consume the element.
+    template <class F>
+    void array(F f)
+    {
+        expect('[');
+        if (next_is(']')) {
+            ++p;
+            return;
+        }
+        for (;;) {
+            f();
+            if (!next_is(',')) break;
+            ++p;
+        }
+        expect(']');
+    }
+};
+
+// Reads a file written by save(). Throws std::runtime_error on malformed input.
+template <typename T>
+audi::gdual<T> load_gdual(const std::string &filename)
+{
+    std::ifstream in(filename);
+    if (!in) throw std::runtime_error("cannot open file for reading: " + filename);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    audi::json_reader r(text);
+
+    struct term_t {
+        double coeff = 0.0;
+        std::vector<std::pair<std::string, unsigned int>> exp;
+    };
+    std::vector<std::string> vars;
+    std::vector<term_t> terms;
+    unsigned int order = 0;
+
+    r.object([&](const std::string &key) {
+        if (key == "variables") {
+            r.array([&] { vars.push_back(r.str()); });
+        } else if (key == "order") {
+            order = static_cast<unsigned int>(r.num());
+        } else if (key == "terms") {
+            r.array([&] {
+                term_t t;
+                r.object([&](const std::string &k) {
+                    if (k == "coeff") {
+                        t.coeff = r.num();
+                    } else if (k == "exp") {
+                        r.object([&](const std::string &v) { t.exp.emplace_back(v, static_cast<unsigned int>(r.num())); });
+                    } else {
+                        r.fail("unknown key " + k);
+                    }
+                });
+                terms.push_back(t);
+            });
+        } else {
+            r.fail("unknown key " + key);
+        }
+    });
+
+    // One gdual per variable, then each term is coeff * product of variables.
+    std::vector<audi::gdual<T>> xs;
+    for (const auto &v : vars)
+        xs.emplace_back(T(0.0), v, order);
+
+    audi::gdual<T> result = xs.empty() ? audi::gdual<T>(T(0.0)) : xs[0] * T(0.0);
+    for (const auto &t : terms) {
+        audi::gdual<T> m(T(t.coeff));
+        unsigned int degree = 0;
+        for (const auto &[name, power] : t.exp) {
+            const auto it = std::find(vars.begin(), vars.end(), name);
+            if (it == vars.end()) throw std::runtime_error("gdual load: unknown variable " + name);
+            const audi::gdual<T> &x = xs[static_cast<std::size_t>(it - vars.begin())];
+            for (unsigned int k = 0; k < power; ++k)
+                m = m * x;
+            degree += power;
+        }
+        if (degree > order) throw std::runtime_error("gdual load: term degree exceeds order");
+        result = result + m;
+    }
+    return result;
+}
+
+
 
 } // end of namespace audi
 

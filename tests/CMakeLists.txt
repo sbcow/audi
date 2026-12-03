@@ -40,6 +40,7 @@ ADD_AUDI_TESTCASE(taylor_model)
 ADD_AUDI_TESTCASE(taylor_model_bounding)
 ADD_AUDI_TESTCASE(taylor_model_functions)
 ADD_AUDI_TESTCASE(taylor_model_utilities)
+ADD_AUDI_TESTCASE(taylor_model_io)
 
 ADD_AUDI_PERFORMANCE_TESTCASE(multiplication)
 ADD_AUDI_PERFORMANCE_TESTCASE(division)

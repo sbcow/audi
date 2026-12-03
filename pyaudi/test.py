@@ -1069,6 +1069,28 @@ class test_taylor_model(_ut.TestCase):
             interval_size = float(T_fx.get_bounds().upper) - float(T_fx.get_bounds().lower)
             self.assertAlmostEqual(interval_size, exp_taymodorder_ans[it], delta=1e-7)
 
+    def test_save_load_round_trip(self):
+        order = 2
+
+        var = "x1"
+        rem = pa.int_d(0.0, 0.0)
+        exp = {var: 1.0}
+        dom = {var: pa.int_d(0.975, 1.025)}
+        x1 = pa.gdual_double(exp[var], var, order)
+        tm_x1 = pa.taylor_model(x1, rem, exp, dom)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            gd_file = os.path.join(tmp, "save_load_round_trip_gd.json")
+            tm_file = os.path.join(tmp, "save_load_round_trip_tm.json")
+
+            pa.gdual_double.save(x1, gd_file)
+            gd_loaded = pa.gdual_double.load(gd_file)
+            self.assertTrue(gd_loaded == x1)
+
+            pa.taylor_model.save(tm_x1, tm_file)
+            tm_loaded = pa.taylor_model.load(tm_file)
+            self.assertTrue(tm_loaded == tm_x1)
+
 
 class test_taylor_model_function_calls(_ut.TestCase):
 

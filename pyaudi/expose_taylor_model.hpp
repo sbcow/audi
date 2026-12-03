@@ -180,18 +180,13 @@ py::class_<taylor_model> expose_taylor_model(const py::module &m)
 
               .def_static(
                   "get_common_map",
-                  [](const var_map_d &a, const var_map_d &b) {
-                    return taylor_model::get_common_map(a, b);
-                    },
-                    py::arg("exp1"), py::arg("exp2"), "Gets the common map of two maps")
+                  [](const var_map_d &a, const var_map_d &b) { return taylor_model::get_common_map(a, b); },
+                  py::arg("exp1"), py::arg("exp2"), "Gets the common map of two maps")
 
               .def_static(
                   "get_common_map",
-                  [](const var_map_d &a, const var_map_d &b) {
-                    return taylor_model::get_common_map(a, b);
-                    },
-                    py::arg("exp1"), py::arg("exp2"), "Gets the common map of two maps")
-
+                  [](const var_map_i &a, const var_map_i &b) { return taylor_model::get_common_map(a, b); },
+                  py::arg("domain1"), py::arg("domain2"), "Gets the common map of two maps")
 
               .def_static(
                   "get_custom_bounds",
@@ -232,8 +227,13 @@ py::class_<taylor_model> expose_taylor_model(const py::module &m)
                   "Exponentiation (taylor_model, double).")
 
               .def(
-                  "integrate", [](taylor_model &tm, const audi::taylor_model &tm_var) { return tm.integrate(tm_var); },
+                  "integrate",
+                  [](const taylor_model &tm, const audi::taylor_model &tm_var) { return tm.integrate(tm_var); },
                   "Computes the antiderivative operator for Taylor models")
+
+              .def(
+                  "subs", [](taylor_model &tm, const std::string &sym, const double &val) { return tm.subs(sym, val); },
+                  "Substitutes a symbol in the Taylor polynomial by a value.")
 
               .def(
                   "is_elem", [](taylor_model &tm, const double &point) { return tm.is_elem(point); },
@@ -260,6 +260,11 @@ py::class_<taylor_model> expose_taylor_model(const py::module &m)
                      std::optional<double> tol = std::nullopt) { return taylor_model::map_equal(a, b, tol); },
                   py::arg("a"), py::arg("b"), py::arg("tol") = std::nullopt,
                   "Compare two maps of scalar values for equality with optional tolerance")
+
+              .def_static(
+                  "save", [](const audi::taylor_model &tm, const std::string &file) { audi::save(tm, file); },
+                  py::arg("tm"), py::arg("file"), "Save a Taylor model to a JSON file")
+              .def_static("load", &audi::load_taylor_model, py::arg("file"), "Load a Taylor model from a JSON file")
 
               .def("__repr__",
                    [](const taylor_model &tm) {

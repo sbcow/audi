@@ -725,7 +725,7 @@ public:
     /**
      * Will assemble a string containing information on the gdual.
      * It uses the obake streaming operator for the type obake::series. Refer to that
-     * documentation for further details 
+     * documentation for further details
      */
     std::string info() const
     {
