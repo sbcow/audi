@@ -243,13 +243,59 @@ PYBIND11_MODULE(core, m)
             return generate_combinations(limits, cap_sum_indices);
         },
         "Generates combinations given some indices.", py::arg("limits"), py::arg("cap_sum_indices") = false);
-    m.def(
-        "save", [](const audi::gdual<double> &gd, const std::string &file) { audi::save(gd, file); }, py::arg("gd"),
-        py::arg("file"), "Save a gdual to a JSON file");
-    m.def(
-        "save", [](const audi::taylor_model &tm, const std::string &file) { audi::save(tm, file); }, py::arg("tm"),
-        py::arg("file"), "Save a Taylor model to a JSON file");
 
-    m.def("load_taylor_model", &audi::load_taylor_model, py::arg("file"), "Load a Taylor model from a JSON file");
-    m.def("load_gdual", &audi::load_gdual<double>, py::arg("file"), "Load a gdual from a JSON file");
+    // ---- save: one name, overloaded on the type of obj ----
+    m.def(
+        "save", [](const audi::gdual<double> &obj, const std::string &file) { audi::save(obj, file); }, py::arg("obj"),
+        py::arg("file"), "Save a gdual to a JSON file. Appends if the file already holds gduals.");
+
+    m.def(
+        "save", [](const audi::taylor_model &obj, const std::string &file) { audi::save(obj, file); }, py::arg("obj"),
+        py::arg("file"), "Save a Taylor model to a JSON file. Appends if the file already holds Taylor models.");
+
+    m.def(
+        "save", [](const std::vector<audi::gdual<double>> &obj, const std::string &file) { audi::save(obj, file); },
+        py::arg("obj"), py::arg("file"), "Save a list of gduals to a JSON file. Replaces the file.");
+
+    m.def(
+        "save", [](const std::vector<audi::taylor_model> &obj, const std::string &file) { audi::save(obj, file); },
+        py::arg("obj"), py::arg("file"), "Save a list of Taylor models to a JSON file. Replaces the file.");
+
+    m.def(
+        "save",
+        [](const std::vector<std::vector<audi::gdual<double>>> &obj, const std::string &file) {
+            audi::save(obj, file);
+        },
+        py::arg("obj"), py::arg("file"), "Save a matrix (list of lists) of gduals to a JSON file. Replaces the file.");
+
+    m.def(
+        "save",
+        [](const std::vector<std::vector<audi::taylor_model>> &obj, const std::string &file) { audi::save(obj, file); },
+        py::arg("obj"), py::arg("file"),
+        "Save a matrix (list of lists) of Taylor models to a JSON file. Replaces the file.");
+
+    // ---- load: one name, the type is detected from the file ----
+    m.def(
+        "load",
+        [](const std::string &file) -> py::object {
+            switch (audi::detect_file_type(file)) {
+                case audi::file_type::empty:
+                    return py::list();
+                case audi::file_type::gdual:
+                    return py::cast(audi::load<audi::gdual<double>>(file));
+                case audi::file_type::taylor_model:
+                    return py::cast(audi::load<audi::taylor_model>(file));
+                case audi::file_type::gdual_vector:
+                    return py::cast(audi::load<std::vector<audi::gdual<double>>>(file));
+                case audi::file_type::taylor_vector:
+                    return py::cast(audi::load<std::vector<audi::taylor_model>>(file));
+                case audi::file_type::gdual_matrix:
+                    return py::cast(audi::load<std::vector<std::vector<audi::gdual<double>>>>(file));
+                case audi::file_type::taylor_matrix:
+                    return py::cast(audi::load<std::vector<std::vector<audi::taylor_model>>>(file));
+            }
+            throw std::runtime_error("load: unrecognised file contents");
+        },
+        py::arg("file"),
+        "Load a gdual, Taylor model, list, or matrix from a JSON file. The type is detected from the file.");
 }

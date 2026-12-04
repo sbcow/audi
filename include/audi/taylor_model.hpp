@@ -56,6 +56,19 @@ using map_i = std::map<std::string, int_d>;
 namespace audi
 {
 
+class taylor_model;
+
+template <typename T>
+struct is_boost_interval : std::false_type {};
+
+template <typename T, typename P>
+struct is_boost_interval<boost::numeric::interval<T, P>> : std::true_type {};
+
+// Types accepted as operands of the taylor_model arithmetic operators.
+template <typename T>
+inline constexpr bool is_tm_operand_v
+    = std::is_same_v<T, taylor_model> || std::is_arithmetic_v<T> || is_boost_interval<T>::value;
+
 /// Taylor model class.
 /**
  * This class represents a Taylor model, containing a generalized dual number in combination with an
@@ -819,7 +832,7 @@ public:
      *
      * @return a new taylor_model representing the sum
      */
-    template <typename T, typename U>
+    template <typename T, typename U, typename = std::enable_if_t<is_tm_operand_v<T> && is_tm_operand_v<U>>>
     friend taylor_model operator+(const T &d1, const U &d2)
     {
         return add(d1, d2);
@@ -854,7 +867,7 @@ public:
      *
      * @return a new taylor_model representing the difference
      */
-    template <typename T, typename U>
+    template <typename T, typename U, typename = std::enable_if_t<is_tm_operand_v<T> && is_tm_operand_v<U>>>
     friend taylor_model operator-(const T &d1, const U &d2)
     {
         return sub(d1, d2);
@@ -900,7 +913,7 @@ public:
      *
      * @return a new taylor_model representing the product
      */
-    template <typename T, typename U>
+    template <typename T, typename U, typename = std::enable_if_t<is_tm_operand_v<T> && is_tm_operand_v<U>>>
     friend taylor_model operator*(const T &d1, const U &d2)
     {
         return multiply(d1, d2);
@@ -934,7 +947,7 @@ public:
      *
      * @return a new taylor_model representing the quotient
      */
-    template <typename T, typename U>
+    template <typename T, typename U, typename = std::enable_if_t<is_tm_operand_v<T> && is_tm_operand_v<U>>>
     friend taylor_model operator/(const T &d1, const U &d2)
     {
         return div(d1, d2);

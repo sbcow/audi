@@ -261,11 +261,6 @@ py::class_<taylor_model> expose_taylor_model(const py::module &m)
                   py::arg("a"), py::arg("b"), py::arg("tol") = std::nullopt,
                   "Compare two maps of scalar values for equality with optional tolerance")
 
-              .def_static(
-                  "save", [](const audi::taylor_model &tm, const std::string &file) { audi::save(tm, file); },
-                  py::arg("tm"), py::arg("file"), "Save a Taylor model to a JSON file")
-              .def_static("load", &audi::load_taylor_model, py::arg("file"), "Load a Taylor model from a JSON file")
-
               .def("__repr__",
                    [](const taylor_model &tm) {
                        std::ostringstream oss;

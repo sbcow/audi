@@ -164,11 +164,7 @@ py::class_<gdual<T>> expose_gdual(const py::module &m, std::string type)
                   "Substitutes a symbol with a value (does not remove symbol from symbol set)")
               .def(
                   "subs", [](gdual<T> &gd, const std::string &sym, const gdual<T> &in) { return gd.subs(sym, in); },
-                  "Substitutes a symbol with a gdual")
-              .def_static(
-                  "save", [](const audi::gdual<double> &gd, const std::string &file) { audi::save(gd, file); },
-                  py::arg("gd"), py::arg("file"), "Save a gdual to a JSON file")
-              .def_static("load", &audi::load_gdual<double>, py::arg("file"), "Load a gdual from a JSON file");
+                  "Substitutes a symbol with a gdual");
 
     // Functions exposed as members of gduals so that numpy arithmetics (for example np.exp(x)) would also work
     // with gduals. We provide both arc- and a- inverse nomenclature as to be consistent to both numpy and our

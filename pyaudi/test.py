@@ -1,6 +1,7 @@
 from __future__ import absolute_import as _ai
 
 import unittest as _ut
+import tempfile
 
 
 def some_complex_rational_f(x, y, z):
@@ -711,6 +712,8 @@ class test_taylor_model(_ut.TestCase):
         self.test_division_2()
         self.test_power()
         self.test_makino1998_simpleexample()
+        self.test_save_load_round_trip()
+        self.test_save_load_vector_and_matrix()
 
     def test_int_d(self):
         from pyaudi import int_d
@@ -1070,27 +1073,52 @@ class test_taylor_model(_ut.TestCase):
             self.assertAlmostEqual(interval_size, exp_taymodorder_ans[it], delta=1e-7)
 
     def test_save_load_round_trip(self):
+        from pyaudi import gdual_double, int_d, load, save, taylor_model
+        import os
+
         order = 2
 
         var = "x1"
-        rem = pa.int_d(0.0, 0.0)
+        rem = int_d(0.0, 0.0)
         exp = {var: 1.0}
-        dom = {var: pa.int_d(0.975, 1.025)}
-        x1 = pa.gdual_double(exp[var], var, order)
-        tm_x1 = pa.taylor_model(x1, rem, exp, dom)
+        dom = {var: int_d(0.975, 1.025)}
+        x1 = gdual_double(exp[var], var, order)
+        tm_x1 = taylor_model(x1, rem, exp, dom)
 
         with tempfile.TemporaryDirectory() as tmp:
             gd_file = os.path.join(tmp, "save_load_round_trip_gd.json")
             tm_file = os.path.join(tmp, "save_load_round_trip_tm.json")
 
-            pa.gdual_double.save(x1, gd_file)
-            gd_loaded = pa.gdual_double.load(gd_file)
+            save(x1, gd_file)
+            gd_loaded = load(gd_file)
+            self.assertIsInstance(gd_loaded, gdual_double)
             self.assertTrue(gd_loaded == x1)
 
-            pa.taylor_model.save(tm_x1, tm_file)
-            tm_loaded = pa.taylor_model.load(tm_file)
+            save(tm_x1, tm_file)
+            tm_loaded = load(tm_file)
+            self.assertIsInstance(tm_loaded, taylor_model)
             self.assertTrue(tm_loaded == tm_x1)
 
+    def test_save_load_vector_and_matrix(self):
+        from pyaudi import gdual_double, load, save
+        import os
+
+        x = gdual_double(1.0, "x1", 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            vec_file = os.path.join(tmp, "vec.json")
+            mat_file = os.path.join(tmp, "mat.json")
+
+            save([x, x * x], vec_file)
+            v = load(vec_file)
+            self.assertEqual(len(v), 2)
+            self.assertTrue(v[0] == x)
+            self.assertTrue(v[1] == x * x)
+
+            save([[x, x], [x * x, x]], mat_file)
+            m = load(mat_file)
+            self.assertEqual(len(m), 2)
+            self.assertEqual(len(m[0]), 2)
+            self.assertTrue(m[1][0] == x * x)
 
 class test_taylor_model_function_calls(_ut.TestCase):
 
@@ -1104,6 +1132,9 @@ class test_taylor_model_function_calls(_ut.TestCase):
         self.test_tanh()
         self.test_inverse_functions()
         self.test_abs()
+        self.test_integral()
+        self.test_integral_2()
+        self.test_set_operations()
 
     def test_exponentiation(self):
         from pyaudi import taylor_model, gdual_double as gdual, int_d
@@ -1475,37 +1506,65 @@ class test_taylor_model_function_calls(_ut.TestCase):
             and taylor_model.map_interval_equal(test1.domain, test2.domain)
         )
 
-    def test_integrate(self):
+    def test_integral(self):
+        from pyaudi import gdual_double, int_d, taylor_model
 
-        # The expected results follow from a simple example whose answer can be
-        # verified manually.
-        # We take f(x) = x + x^2, expanded at x_0 = 0, with an order 2 Taylor
-        # polynomial on the domain [0, 1].
-        # Given the definition of the antiderivative operation in Makino (1998),
-        # p. 108, one can derive that the integrated Taylor model should be 0,
-        # with remainder bound [0, 1].
-
-        from pyaudi import gdual_double as gdual
-        from pyaudi import taylor_model, int_d
-
+        # The expected results follow from a simple example whose answer can be verified by hand.
+        # Take f(x) = x + x^2, expanded at x0 = 0, with an order 2 Taylor polynomial on [0, 1].
+        # By the antiderivative operation in Makino (1998), p.108, the integrated Taylor model
+        # should have polynomial 0.5 * x^2 and remainder bound [0, 1].
         var = "x"
         order = 2
         rem = int_d(0.0, 0.0)
         exp = {var: 0.0}
         dom = {var: int_d(0.0, 1.0)}
-
-        x = gdual(exp[var], var, order)
+        x = gdual_double(exp[var], var, order)
 
         # Taylor integration
         tm_x = taylor_model(x, rem, exp, dom)
-        f_tm_x = tm_x**2 + tm_x
-        f_tm_x_integrated = f_tm_x.integral(var)
+        f_tm_x = tm_x * tm_x + tm_x
+        f_tm_x_intgrtd = f_tm_x.integrate(tm_x)
 
-        x_expected = gdual(exp[var], var, 0)
         rem_expected = int_d(0.0, 1.0)
-        tm_expected = taylor_model(x_expected, rem_expected, exp, dom)
+        f_x_expected = x * x * 0.5
+        f_tm_expected = taylor_model(f_x_expected, rem_expected, exp, dom)
 
-        self.assertTrue(f_tm_x_integrated == tm_expected)
+        self.assertEqual(f_tm_x_intgrtd, f_tm_expected)
+
+    def test_integral_2(self):
+        from pyaudi import gdual_double, int_d, taylor_model
+
+        # Same f(x) = x + x^2 as test_integral, but integrated with respect to a second variable t
+        # on [0, 0.1]. The integral over t is (x + x^2) * t. Truncated at order 2, the x^2 * t term
+        # is dropped, which leaves x * t with remainder bound [0, 0.1].
+        var = "x"
+        order = 2
+        rem = int_d(0.0, 0.0)
+        exp = {var: 0.0}
+        dom = {var: int_d(0.0, 1.0)}
+        x = gdual_double(exp[var], var, order)
+
+        # Taylor integration
+        tm_x = taylor_model(x, rem, exp, dom)
+        f_tm_x = tm_x * tm_x + tm_x
+
+        t_var = "t"
+        t_exp = {t_var: 0.0}
+        t_dom = {t_var: int_d(0.0, 0.1)}
+        gd_t = gdual_double(t_exp[t_var], t_var, order)
+        tm_t = taylor_model(gd_t, rem, t_exp, t_dom)
+        f_tm_x_intgrtd = f_tm_x.integrate(tm_t)
+
+        x_expected = gdual_double(exp[var], var, order)
+        t_expected = gdual_double(t_exp[t_var], t_var, order)
+        f_expected = x_expected * t_expected
+
+        common_exp = {**exp, **t_exp}
+        common_dom = {**dom, **t_dom}
+        rem_expected = int_d(0.0, 0.1)
+        f_tm_expected = taylor_model(f_expected, rem_expected, common_exp, common_dom)
+
+        self.assertEqual(f_tm_x_intgrtd, f_tm_expected)
 
     def test_set_operations(self):
         from pyaudi import gdual_double as gdual
